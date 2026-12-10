@@ -57,6 +57,12 @@ def roads_from_osm(graph, flood_area, centers):
                      **{"from": str(start), "to": str(end)}, two_way=False,
                      minutes=max(attrs["length"] / 500, 0.0001), bridge=bool(attrs.get("bridge")),
                      closure=closure)
+        props["osm_way_ids"] = sorted(ids)
+        def tags(key):
+            value = attrs.get(key, [])
+            return [str(v).lower() for v in (value if isinstance(value, list) else [value])]
+        props["grade_separated"] = any(v not in {"no", "0", "false"} for k in ("bridge", "tunnel") for v in tags(k)) or any(
+            v not in {"0", "0.0"} for v in tags("layer"))
         name_en = attrs.get("name:en")
         if name_en:
             if isinstance(name_en, list):
@@ -113,8 +119,9 @@ def load_road_graph(xml_path, filtered_path, search_area):
     filtered.extend(node for node in root.findall("node") if node.attrib["id"] in used_nodes)
     filtered.extend(ways)
     ET.ElementTree(filtered).write(filtered_path, encoding="utf-8", xml_declaration=True)
-    if "name:en" not in ox.settings.useful_tags_way:
-        ox.settings.useful_tags_way.append("name:en")
+    for tag in ("name:en", "layer", "bridge", "tunnel"):
+        if tag not in ox.settings.useful_tags_way:
+            ox.settings.useful_tags_way.append(tag)
     graph = ox.graph.graph_from_xml(filtered_path, retain_all=True)
     return ox.truncate.truncate_graph_polygon(graph, search_area, truncate_by_edge=True)
 

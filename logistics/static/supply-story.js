@@ -1,5 +1,5 @@
 import { currentLanguage } from "./language.js";
-import { advanceTotal, paintSupplyRecords, supplyBudget, supplyDonors, unusedTotal } from "./supply-records.js";
+import { advanceTotal, paintSupplyRecords, supplyBudget, supplyDonors, unusedTotal } from "./supply-records.js?v=small-1";
 
 // This storyboard runs locally. It never submits a claim or a ledger transaction.
 const frames = [
@@ -11,14 +11,14 @@ const frames = [
     chapter: ["配送判断", "Route decision"], assessment: true, hold: 3400,
     note: ["幹線が寸断される想定と水の不足見込みをもとに、Agentが地域の店舗での仕入れと地区内の道路を使った事前配置を提案します。市が計画と先払いを承認します。",
       "The agent uses the road closure scenario and projected shortage to propose buying water through the local shop and staging it via a local route. The city approves the plan and the advances."] },
-  { title: ["海外の2財団が、120 RLUSDの準備資金を確保", "Two overseas foundations reserve 120 RLUSD for preparation"],
+  { title: ["海外の2財団が、5 RLUSDの準備資金を確保", "Two overseas foundations reserve 5 RLUSD for preparation"],
     chapter: ["資金確保", "Funding"], ledger: "reserve", hold: 1600,
-    note: ["財団Aは調達の先払い80 RLUSDと追加発注用の予備枠20 RLUSD、財団Bは配送の先払い20 RLUSDを用意します。予備枠は独立したXRPLエスクローです。",
-      "Foundation A earmarks 80 RLUSD for procurement and 20 for contingencies. Foundation B earmarks 20 for transport. The contingency has its own XRPL escrow."] },
-  { title: ["店舗と配送業者に計100 RLUSDを先払い", "The shop and carrier receive 100 RLUSD in advances"],
+    note: ["財団Aは調達の先払い3 RLUSDと追加発注用の予備枠1 RLUSD、財団Bは配送の先払い1 RLUSDを用意します。予備枠は独立したXRPLエスクローです。",
+      "Foundation A earmarks 3 RLUSD for procurement and 1 for contingencies. Foundation B earmarks 1 for transport. The contingency has its own XRPL escrow."] },
+  { title: ["店舗と配送業者に計4 RLUSDを先払い", "The shop and carrier receive 4 RLUSD in advances"],
     chapter: ["先払い", "Advances"], ledger: "advance", advanceReleased: true, hold: 2050,
-    note: ["承認後、店舗に調達費80 RLUSD、配送業者に車両手配費20 RLUSDが着金します。追加発注の予備枠20 RLUSDはエスクローに残ります。",
-      "Once approved, the shop receives 80 RLUSD to buy water and the carrier receives 20 RLUSD to book a vehicle. The 20 RLUSD contingency remains in escrow."] },
+    note: ["承認後、店舗に調達費3 RLUSD、配送業者に車両手配費1 RLUSDが着金します。追加発注の予備枠1 RLUSDはエスクローに残ります。",
+      "Once approved, the shop receives 3 RLUSD to buy water and the carrier receives 1 RLUSD to book a vehicle. The 1 RLUSD contingency remains in escrow."] },
   { title: ["着金後、店舗が水を仕入れ、配送業者が車両を手配", "The advance pays for water and a delivery vehicle"],
     chapter: ["物資の準備", "Preparation"], advanceReleased: true, delivery: 1, hold: 1800,
     callout: ["水50 L・配送車を確保","50 L and a vehicle secured"],
@@ -42,10 +42,10 @@ const frames = [
     ],
     note: ["住民の署名と数量を台帳外で照合し、先行支払いの成果として記録します。",
       "Signatures and quantities are verified off-chain as evidence of what the advances delivered."] },
-  { title: ["使わなかった予備枠20 RLUSDを財団Aへ返還", "The unused 20 RLUSD contingency returns to Foundation A"],
+  { title: ["使わなかった予備枠1 RLUSDを財団Aへ返還", "The unused 1 RLUSD contingency returns to Foundation A"],
     chapter: ["未使用分の返還", "Refund"], ledger: "refund", advanceReleased: true, delivery: 3, hub: 50, homes: 50, hold: 2100,
-    note: ["追加発注が不要だったため、期限後に予備枠のエスクローだけを取り消します。120 RLUSDのうち店舗と配送業者への先払いは計100、財団Aへの返還は20です。",
-      "No additional order was needed. After the deadline, the contingency escrow is canceled. Of the initial 120 RLUSD, 100 went to the shop and carrier and 20 returned to Foundation A."] },
+    note: ["追加発注が不要だったため、期限後に予備枠のエスクローだけを取り消します。5 RLUSDのうち店舗と配送業者への先払いは計4、財団Aへの返還は1です。",
+      "No additional order was needed. After the deadline, the contingency escrow is canceled. Of the initial 5 RLUSD, 4 went to the shop and carrier and 1 returned to Foundation A."] },
 ];
 const icons = {
   shop: "M-14 -5l3-8h22l3 8 M-14 -5q2 6 7 0q3 6 7 0q3 6 7 0q4 6 7 0 M-12 -1v13h24V-1 M-6 12V4h5v8 M3 3h5v4H3z",

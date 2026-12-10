@@ -1,12 +1,188 @@
-import { setupMap } from "./map.js";
-import { amount, currentLanguage, displayList, districtStatus, localized, minutes, setLanguage, t } from "./language.js";
+import { setupMap } from "./map.js?v=road-decisions-1";
+import { renderOracleScore } from "./oracle-score.js?v=road-decisions-1";
+import { amount, currentLanguage, displayList, districtStatus, localized, minutes, setLanguage, t } from "./language.js?v=road-decisions-1";
 
 const $ = id => document.getElementById(id);
 const API = "/api/prediction";
 const closed = new Set();
 const districtButtons = new Map();
+const roadProperties = new Map();
+let inspectedRoad, payoutOracle, verifiedRun, scoreFailed = false;
 let geo, map, result, districtId, controller, proposals, notice;
 let userSelectedDistrict = false;
+let reasonStep = 0, reasonTimer;
+let reasonReady = false;
+const reasonPanel = $("route-reason");
+const reasonButtons = [...$("reason-steps").querySelectorAll("button")];
+
+function stopPlayback() {
+  clearTimeout(reasonTimer);
+  reasonTimer = undefined;
+}
+
+function playStep() {
+  stopPlayback();
+  if (reasonStep < 2) {
+    reasonTimer = setTimeout(() => { reasonStep++; playStep(); }, 3400);
+  }
+  renderReason();
+}
+
+function closureSource() {
+  const scenario = result.scenario;
+  const rules = [];
+  if (["shake", "compound"].includes(scenario)) rules.push(t(geo.mode === "sample" ? "ruleSampleShake" : "ruleShake"));
+  if (["tsunami", "compound"].includes(scenario)) rules.push(t(geo.flood_policy ? "publicFlood" : "ruleFlood"));
+  if (closed.size) rules.push(t("ruleManual"));
+  return rules.join(" · ") || t("ruleNormal");
+}
+
+function renderRoadEvidence(district) {
+  if (!reasonReady) return;
+  const closedIds = new Set(result.closed_road_ids);
+  const id = inspectedRoad ?? district.baseline?.road_ids.find(key => closedIds.has(key))
+    ?? result.closed_road_ids[0] ?? district.baseline?.road_ids[0] ?? $("road").value;
+  const road = roadProperties.get(id);
+  if (!road) return;
+  $("road").value = id;
+  map.highlightRoad(id);
+  $("depth-comparison").hidden = true;
+  const yesNo = condition => t(condition ? "matchesRule" : "missesRule");
+  const checks = [];
+  const flags = road.closure ?? [];
+  let review = false;
+  if (["tsunami", "compound"].includes(result.scenario)) {
+    if (geo.flood_policy) {
+      const band = road.depth_band_m;
+      const depth = band ? (band[1] == null ? t("fromDepth", band[0]) : t("depthRange", ...band)) : t("outsideFlood");
+      review = Boolean(band && road.grade_separated);
+      $("model-depth").textContent = depth;
+      $("fleet-cutoff").textContent = t("fromDepth", geo.flood_policy.threshold_m);
+      $("depth-comparison").hidden = false;
+      checks.push(t(review ? "separateGrade" : flags.includes("tsunami") ? "groundExcluded" : "groundIncluded"));
+    } else checks.push(t(geo.mode === "sample" ? "sampleFloodTest" : "osmFloodTest", yesNo(flags.includes("tsunami"))));
+  }
+  if (["shake", "compound"].includes(result.scenario)) {
+    checks.push(geo.mode === "sample" ? t("sampleBridgeTest", yesNo(flags.includes("shake"))) :
+      t("osmBridgeTest", yesNo(road.bridge), yesNo(flags.includes("shake"))));
+  }
+  if (closed.size || result.scenario === "manual") checks.push(t("manualTest", yesNo(closed.has(id))));
+  $("road-outcome").textContent = `${id} · ${localized(road, "name")} · ${t(closedIds.has(id) ? "segmentClosed" : review ? "reviewGrade" : "segmentOpen")}`;
+  const relation = district.baseline?.road_ids.includes(id) ? "onNormalRoute" : "offNormalRoute";
+  $("road-formula").textContent = (checks.length ? checks.join(" / ") : t("normalRoadRule")) +
+    " " + t(relation, localized(district, "name"));
+  if (geo.flood_policy) {
+    const source = element("a", geo.flood_policy.version);
+    source.href = geo.flood_policy.source_url;
+    $("road-limits").replaceChildren(t("publicLimits") + " · ", source);
+    for (const way of road.osm_way_ids ?? []) {
+      const link = element("a", "OSM " + way);
+      link.href = "https://www.openstreetmap.org/way/" + way;
+      $("road-limits").append(" · ", link);
+    }
+  }
+}
+
+function renderMapScore() {
+  $("grant-receipts").replaceChildren();
+  $("verified-score").hidden = true;
+  $("map-score-context").textContent = "";
+  const heading = $("grant-decision");
+  if (!reasonReady || !result) { heading.textContent = t("calculating"); return; }
+  if (!payoutOracle) { heading.textContent = t(scoreFailed ? "scoreFailed" : "loading"); return; }
+  const district = result.districts.find(d => d.id === districtId);
+  if (districtId !== payoutOracle.zone) {
+    heading.textContent = t("grantOther");
+    $("map-score-context").textContent = t("grantOutside");
+    return;
+  }
+  const route = payoutOracle.observations.find(row => row.id === "G-01");
+  const grant = verifiedRun?.grants.find(row => row.rule === "isolated-top-up" && row.household === "household-a");
+  const matches = result.scenario === "tsunami" && result.days === 3 && !closed.size &&
+    geo.flood_policy && route?.policy?.archive_sha256 === geo.flood_policy.archive_sha256 &&
+    route.policy.osm_sha256 === geo.flood_policy.osm_sha256 && route.policy.threshold_m === geo.flood_policy.threshold_m &&
+    route.policy.policy === geo.flood_policy.policy && route.scenario === result.scenario &&
+    route.closed_road_ids.length === result.closed_road_ids.length &&
+    route.closed_road_ids.every((id, i) => id === result.closed_road_ids[i]) &&
+    JSON.stringify(route.baseline_route?.road_ids) === JSON.stringify(district.baseline?.road_ids) &&
+    district.newly_unreachable && route.scenario_route === null &&
+    verifiedRun?.event_id === payoutOracle.id && verifiedRun.evidence_sha256 === payoutOracle.evidence_sha256 &&
+    grant?.status === "paid" && grant.amount === payoutOracle.grant_amounts?.["isolated-top-up"];
+  if (!matches) {
+    heading.textContent = t(!district.baseline ? "grantHold" : district.newly_unreachable ? "grantTrial" : "grantOpen");
+    $("map-score-context").textContent = t("grantTrialNote");
+    return;
+  }
+  heading.textContent = t("grantAward", grant.amount);
+  $("map-score-context").textContent = t("grantBasis", payoutOracle.score);
+  for (const [label, hash] of [["escrowRecord", grant.create_hash], ["paidRecord", grant.settlement_hash]]) {
+    const link = element("a", t(label));
+    link.href = "https://testnet.xrpl.org/transactions/" + encodeURIComponent(hash);
+    link.target = "_blank"; link.rel = "noopener";
+    $("grant-receipts").append(link);
+  }
+  renderOracleScore(payoutOracle, currentLanguage(), $("map-score-inputs"), $("map-score"));
+  $("score-limits").textContent = t("publicReplay");
+  $("verified-score").hidden = false;
+}
+
+async function loadMapScore() {
+  try {
+    const [response, receipts] = await Promise.all([fetch("/api/relief"), fetch("/a40-testnet-receipts.json").catch(() => null)]);
+    if (!response.ok) throw new Error(String(response.status));
+    payoutOracle = (await response.json()).oracle;
+    if (receipts?.ok) verifiedRun = await receipts.json();
+  } catch { scoreFailed = true; }
+  renderMapScore();
+}
+
+function renderReason() {
+  if (!result) return;
+  const district = result.districts.find(d => d.id === districtId);
+  const open = reasonPanel.open && reasonReady;
+  $("show-reason").setAttribute("aria-expanded", String(open));
+  if (!open) {
+    map.update(result, districtId);
+    return;
+  }
+  const name = localized(district, "name");
+  const item = district.inventory.find(row => row.shortage > 0);
+  const unit = item && localized(item, "unit");
+  const proposal = proposals?.proposals.find(row => row.district_id === districtId && row.item === item?.item);
+  $("reason-question").textContent = item && district.newly_unreachable
+    ? t("supplyQuestion", name, localized(item, "item"), amount(item.shortage, unit))
+    : t("reasonQuestion", name);
+  reasonButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === reasonStep)));
+  $("reason-play").textContent = t(reasonTimer ? "pauseReason" : "playReason");
+  const roadSource = geo.mode === "sample" ? t("demoRoads") : "© OpenStreetMap";
+  let caption, source;
+  if (reasonStep === 0) {
+    caption = district.baseline ? t("normalAccess", name, minutes(district.baseline.minutes)) : t("normalNoAccess");
+    source = roadSource + " · " + t("demoSites");
+  } else if (reasonStep === 1) {
+    const closedIds = new Set(result.closed_road_ids);
+    const affected = district.baseline?.road_ids.filter(id => closedIds.has(id)).length ?? 0;
+    const closure = closedIds.size ? t("intersections", closedIds.size, affected) : t("noClosures");
+    const route = district.scenario
+      ? t(affected ? "detourTime" : "arrival", minutes(district.scenario.minutes))
+      : t(district.newly_unreachable ? "noDetour" : "stillIsolated");
+    caption = closure + " " + route;
+    source = closureSource() + " · " + roadSource;
+  } else {
+    if (item) {
+      caption = t("supplyEquation", result.days, localized(item, "item"), amount(result.days * item.daily_demand, unit),
+        amount(item.stock, unit), amount(item.shortage, unit));
+      if (proposal) caption += proposal.facility
+        ? " " + t("actionSite", localized(proposal, "facility"))
+        : " · " + t("actionUnassigned");
+    } else if (district.scenario) caption = t("replenished");
+    else caption = t(district.inventory.some(row => row.shortage === null) ? "unknownSupply" : "stocked");
+    source = t("demoStock");
+  }
+  $("reason-caption").textContent = caption;
+  $("reason-source").textContent = source;
+  map.update(result, districtId, reasonStep, proposal?.facility_id, item?.item_id);
+}
 
 function renderPeriod() {
   $("day-unit").textContent = t(Number($("days").value) === 1 ? "oneDay" : "days");
@@ -130,6 +306,7 @@ function renderAction(district) {
 
 function renderDistrict() {
   const district = result.districts.find(d => d.id === districtId);
+  renderRoadEvidence(district);
   for (const option of result.districts) {
     const button = districtButtons.get(option.id);
     const status = districtStatus(option);
@@ -141,11 +318,32 @@ function renderDistrict() {
   }
   const status = districtStatus(district);
   $("district-heading").textContent = localized(district, "name");
-  $("relief-district").hidden = district.id !== "peninsula";
   $("district-status").replaceChildren(element("span", status.text, `district-status ${status.state}`));
   renderAction(district);
   const time = route => route ? minutes(route.minutes) : t("unreachable");
   const comparison = t("comparison", time(district.baseline), time(district.scenario));
+  const excluded = new Set(result.closed_road_ids);
+  const affected = district.baseline?.road_ids.filter(id => excluded.has(id)).length ?? 0;
+  const access = district.scenario && affected ? t("viaDetour", time(district.scenario)) :
+    district.newly_unreachable ? t("noAlternative") : time(district.scenario);
+  $("route-impact").textContent = t("districtImpactLine", excluded.size, affected, time(district.baseline), access);
+  renderMapScore();
+  $("route-calculation").textContent = t("routeCalculation", closureSource(), result.closed_road_ids.length,
+    time(district.baseline), time(district.scenario));
+  $("road-cost").textContent = t(geo.mode === "sample" ? "sampleCost" : "distanceCost");
+  const calculation = $("supply-calculation");
+  calculation.replaceChildren(element("p", t(district.scenario ? "replenished" : "gapFormula")));
+  if (!district.scenario) {
+    const list = element("ul");
+    for (const row of district.inventory) {
+      const unit = localized(row, "unit");
+      const name = localized(row, "item");
+      list.append(element("li", row.daily_demand == null || row.stock == null
+        ? name + " · " + amount(row.shortage, unit)
+        : t("gapRow", name, amount(row.daily_demand, unit), result.days, amount(row.stock, unit), amount(row.shortage, unit))));
+    }
+    calculation.append(list);
+  }
   const population = district.population === null ? "" : ` · ${t("population", district.population)}`;
   $("inventory").replaceChildren(element("h3", t("inventory", localized(district, "name"))),
     element("p", comparison + population),
@@ -162,12 +360,13 @@ function renderDistrict() {
   if (hazard != null) {
     $("inventory").append(element("p", t("hazard", (hazard * 100).toFixed(1))));
   }
-  map.update(result, districtId);
+  renderReason();
 }
 
 function selectDistrict(id) {
   if (!result?.districts.some(d => d.id === id)) return;
   userSelectedDistrict = true;
+  if (districtId !== id) { stopPlayback(); reasonStep = 0; }
   districtId = id;
   renderDistrict();
   const card = $("district-card");
@@ -221,6 +420,16 @@ async function run() {
   controller = new AbortController();
   const { signal } = controller;
   showNotice("calculating");
+  stopPlayback();
+  reasonStep = 0;
+  reasonReady = false;
+  renderMapScore();
+  $("route-impact").textContent = "";
+  $("depth-comparison").hidden = true;
+  $("road-outcome").textContent = t("calculating");
+  $("road-formula").textContent = "";
+  reasonPanel.hidden = $("show-reason").hidden = $("district-calculation").hidden = true;
+  if (result) map.update(result, districtId);
   proposals = undefined;
   if (result) renderAction(result.districts.find(d => d.id === districtId));
   $("agent-mode").textContent = "";
@@ -233,6 +442,8 @@ async function run() {
     });
     if (signal.aborted) return;
     result = next;
+    reasonReady = true;
+    reasonPanel.hidden = $("show-reason").hidden = $("district-calculation").hidden = false;
     renderResult();
     showNotice("closureCount", result.closed_road_ids.length);
     const data = next.recommendations ??
@@ -240,6 +451,7 @@ async function run() {
     if (!signal.aborted) {
       proposals = data;
       renderProposals(proposals);
+      if (reasonPanel.open && reasonStep === 2) renderReason();
     }
   } catch (error) {
     if (!signal.aborted) {
@@ -257,17 +469,52 @@ function showError(error) {
 
 function toggleRoad(id) {
   if (!id) return;
+  inspectedRoad = id;
   $("road").value = id;
   if (closed.has(id)) closed.delete(id);
   else if (result?.scenario === $("scenario").value && result.closed_road_ids.includes(id)) {
     showNotice("presetClosure");
+    renderRoadEvidence(result.districts.find(d => d.id === districtId));
     return;
   } else closed.add(id);
   $("clear").hidden = closed.size === 0;
   run();
 }
 
+function inspectRoad(id) {
+  inspectedRoad = id;
+  if (!reasonReady) return;
+  if (reasonPanel.open) {
+    stopPlayback();
+    reasonStep = 1;
+    renderReason();
+  }
+  renderRoadEvidence(result.districts.find(d => d.id === districtId));
+  const evidence = $("road-evidence");
+  if (evidence.getBoundingClientRect().top >= window.innerHeight) evidence.scrollIntoView({ block: "nearest" });
+}
+
 async function start() {
+  $("show-reason").addEventListener("click", () => {
+    reasonPanel.open = true;
+    reasonPanel.querySelector("summary").focus({ preventScroll: true });
+    reasonPanel.scrollIntoView({ block: "start" });
+  });
+  reasonPanel.addEventListener("toggle", () => {
+    stopPlayback();
+    reasonStep = 0;
+    if (reasonPanel.open && reasonReady && !matchMedia("(prefers-reduced-motion: reduce)").matches) playStep();
+    else renderReason();
+  });
+  reasonButtons.forEach((button, i) => button.addEventListener("click", () => {
+    stopPlayback();
+    reasonStep = i;
+    renderReason();
+  }));
+  $("reason-play").addEventListener("click", () => {
+    if (reasonTimer) { stopPlayback(); renderReason(); }
+    else { if (reasonStep === 2) reasonStep = 0; playStep(); }
+  });
   for (const button of document.querySelectorAll("[data-language]")) {
     button.addEventListener("click", () => {
       if (button.dataset.language === currentLanguage()) return;
@@ -276,11 +523,13 @@ async function start() {
     });
   }
   renderLanguage();
+  void loadMapScore();
   try {
     geo = await request("/map-data");
     renderSources();
     for (const [key, label] of Object.entries(geo.scenarios)) $("scenario").add(new Option(label, key));
     for (const { properties } of geo.features.filter(f => f.properties.kind === "road")) {
+      roadProperties.set(properties.id, properties);
       $("road").add(new Option(properties.name, properties.id));
     }
     for (const { properties } of geo.features.filter(f => f.properties.kind === "district")) {
@@ -292,8 +541,9 @@ async function start() {
       $("districts").append(button);
     }
     const query = new URLSearchParams(location.search);
-    const scenario = query.get("scenario");
-    const district = query.get("district");
+    const scenario = query.get("scenario") ?? (geo.flood_policy ? "tsunami" : null);
+    const district = query.get("district") ?? (geo.flood_policy && !query.has("scenario") ? "peninsula" : null);
+    if (roadProperties.has(query.get("road"))) inspectedRoad = query.get("road");
     if (scenario && Object.hasOwn(geo.scenarios, scenario)) $("scenario").value = scenario;
     if (districtButtons.has(district)) {
       districtId = district;
@@ -301,13 +551,14 @@ async function start() {
     }
     if (geo.mode === "sample") $("road").value = "harbor-road";
     renderOptions();
-    map = setupMap($("map"), geo, toggleRoad, selectDistrict);
+    map = setupMap($("map"), geo, inspectRoad, selectDistrict);
     $("scenario").addEventListener("change", run);
     $("days").addEventListener("change", run);
     $("days").addEventListener("input", renderPeriod);
     $("controls").addEventListener("submit", event => { event.preventDefault(); run(); });
     $("clear").addEventListener("click", () => { closed.clear(); $("clear").hidden = true; run(); });
     $("toggle-road").addEventListener("click", () => toggleRoad($("road").value));
+    $("road").addEventListener("change", () => inspectRoad($("road").value));
     $("plus").addEventListener("click", () => map.zoom(.25));
     $("minus").addEventListener("click", () => map.zoom(-.25));
     $("source-toggle").addEventListener("click", () => {

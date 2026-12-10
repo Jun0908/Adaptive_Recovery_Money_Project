@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -38,11 +39,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.EOFException
+import java.util.concurrent.atomic.AtomicReference
+import org.json.JSONObject
 
 @SuppressLint("MissingPermission") // All Bluetooth entry points go through withBluetooth.
 class MainActivity : ComponentActivity() {
@@ -57,6 +62,10 @@ class MainActivity : ComponentActivity() {
     private var submittingHash by mutableStateOf<String?>(null)
     private var sending by mutableStateOf(false)
     private val events = mutableStateListOf<String>()
+    private val deskIdentity by lazy { DeskIdentity() }
+    private var deskQr by mutableStateOf<DeskQr?>(null)
+    private val awaitingChallenge = AtomicReference<DeskQr?>()
+    private var deskStatus by mutableStateOf("")
 
     private data class Peer(val name: String, val address: String)
 
@@ -65,6 +74,53 @@ class MainActivity : ComponentActivity() {
         permissionAction = null
         if (granted && action != null) withBluetooth(action)
         if (!granted) log("Bluetoothを使うには「付近のデバイス」の許可が必要です")
+    }
+
+    private val scanDesk = registerForActivityResult(ScanContract()) { result ->
+        val text = result.contents ?: return@registerForActivityResult
+        deskQr = runCatching { DeskQr.parse(text) }.getOrNull()
+        deskStatus = if (deskQr == null) "受付QRが無効です。最新のQRを読み取ってください" else "唐桑配布拠点のQRを確認しました"
+    }
+
+    private fun exportDeskKey(share: Boolean) {
+        lifecycleScope.launch {
+            try {
+                val key = withContext(Dispatchers.IO) { deskIdentity.publicKey() }
+                if (share) {
+                    val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, key)
+                    startActivity(Intent.createChooser(intent, "BlueTruthの公開鍵"))
+                } else {
+                    getSystemService(ClipboardManager::class.java)
+                        ?.setPrimaryClip(ClipData.newPlainText("BlueTruth household public key", key))
+                    deskStatus = "公開鍵をコピーしました。Macの台帳登録に貼り付けてください"
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                deskStatus = "端末の署名鍵を取得できませんでした"
+            }
+        }
+    }
+
+    private fun requestWater() {
+        val qr = deskQr ?: return
+        val active = transport ?: return
+        if (qr.expiresAt <= System.currentTimeMillis() / 1000) {
+            deskStatus = "受付QRの期限切れです。最新のQRを読み取ってください"
+            return
+        }
+        awaitingChallenge.set(qr)
+        deskStatus = "受取を申請しました。Macで受付結果を確認してください"
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { active.sendBytes(qr.request().toString().toByteArray()) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                awaitingChallenge.compareAndSet(qr, null)
+                deskStatus = "申請を送信できませんでした"
+            }
+        }
     }
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -129,6 +185,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startConnection(label: String, open: (BluetoothTransport) -> Unit) {
         transport?.close()
+        awaitingChallenge.set(null)
         val active = BluetoothTransport()
         transport = active
         connected = false
@@ -141,6 +198,28 @@ class MainActivity : ComponentActivity() {
                 connection = "接続済み"
                 withContext(Dispatchers.IO) {
                     active.readFrames { bytes ->
+                        val deskMessage = runCatching { JSONObject(bytes.toString(Charsets.UTF_8)) }.getOrNull()
+                        when (deskMessage?.optString("type")) {
+                            "bluetruth-challenge" -> {
+                                val qr = awaitingChallenge.getAndSet(null) ?: return@readFrames
+                                val proof = runCatching { deskIdentity.proof(qr, deskMessage.getString("challenge")) }.getOrNull()
+                                if (proof != null) active.sendBytes(proof.toString().toByteArray())
+                                else launch(Dispatchers.Main) { deskStatus = "確認コードが無効です。QRを読み直してください" }
+                                return@readFrames
+                            }
+                            "bluetruth-status" -> {
+                                awaitingChallenge.set(null)
+                                launch(Dispatchers.Main) {
+                                    if (transport === active) deskStatus = when (deskMessage.optString("state")) {
+                                        "eligible" -> "資格を確認しました。担当者の案内をお待ちください"
+                                        "inProgress" -> "担当者が引き渡しを確認中です"
+                                        "delivered" -> "この給付は引き渡し済みです"
+                                        else -> "受取を確認できません。最新のQRを読み取ってください"
+                                    }
+                                }
+                                return@readFrames
+                            }
+                        }
                         val message = runCatching { RelayMessage.parse(bytes) }.getOrNull()
                         val received = message?.let { store.receive(it) }
                         launch(Dispatchers.Main) receivedFrame@{
@@ -168,6 +247,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun disconnect() {
+        awaitingChallenge.set(null)
         val previous = transport
         transport = null
         previous?.close()
@@ -232,6 +312,19 @@ class MainActivity : ComponentActivity() {
         ) {
             Text("XRPL Bluetooth Payment", style = MaterialTheme.typography.headlineSmall)
             Text("TESTNET ONLY", color = MaterialTheme.colorScheme.primary)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("BlueTruth · 世帯Aの物資受取", style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(onClick = { exportDeskKey(false) }) { Text("初回登録用の公開鍵をコピー") }
+                    TextButton(onClick = { exportDeskKey(true) }) { Text("公開鍵を共有") }
+                    OutlinedButton(onClick = {
+                        scanDesk.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                            .setPrompt("唐桑配布拠点のQRを読み取ってください").setBeepEnabled(false))
+                    }) { Text("受付QRを読み取る") }
+                    Button(onClick = ::requestWater, enabled = connected && deskQr != null) { Text("水1箱を受け取る") }
+                    if (deskStatus.isNotEmpty()) Text(deskStatus)
+                }
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Bluetooth · $connection", style = MaterialTheme.typography.titleMedium)

@@ -1,5 +1,5 @@
 import { bindLanguage, localizePage } from "./page-language.js";
-import { paintSupply } from "./supply-story.js";
+import { paintSupply } from "./supply-story.js?v=small-1";
 import { paintDelivery } from "./delivery-ui.js";
 
 const labels = {

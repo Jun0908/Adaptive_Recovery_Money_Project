@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>気仙沼 災害物流シミュレーション</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/dashboard.js"></script>
+  <link rel="stylesheet" href="/style.css?v=road-decisions-1">
+  <script type="module" src="/dashboard.js?v=road-decisions-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -16,6 +16,7 @@
         <a href="/" data-i18n="demo">デモ</a>
         <a href="/logistics.html" data-i18n="logistics" aria-current="page">物流地図</a>
         <a href="/relief.html" data-i18n="relief">災害給付</a>
+        <a href="/bluetruth/" data-i18n="offlineDesk">オフライン受付</a>
       </nav>
       <div class="language-switch" role="group" aria-label="表示言語" data-i18n-label="language">
         <button type="button" data-language="en" aria-label="English" lang="en" aria-pressed="false">EN</button>
@@ -43,9 +44,34 @@
     </section>
     <div class="workspace">
       <section class="panel map-panel" aria-labelledby="map-heading">
-        <div class="panel-top"><h2 id="map-heading" data-i18n="network">配送ネットワーク</h2><p data-i18n="mapHint">地図上の道路をクリックして閉鎖・解除できます。</p></div>
+        <div class="panel-top"><h2 id="map-heading" data-i18n="network">配送ネットワーク</h2><p data-i18n="mapHint">道路を選ぶと、その区間を配送に使えるか確認できます。</p></div>
+        <details id="route-reason" class="route-reason" hidden>
+          <summary data-i18n="reasonSummary">詳細を見る · 判定の理由</summary>
+          <div class="reason-body">
+            <h3 id="reason-question"></h3>
+            <div class="reason-controls">
+              <div id="reason-steps" role="group" aria-label="判定の流れ" data-i18n-label="reasonStages">
+                <button type="button" data-i18n="stageNormal">平常時</button>
+                <button type="button" data-i18n="stageScenario">閉鎖後の経路</button>
+                <button type="button" data-i18n="stageSupply">事前配置</button>
+              </div>
+              <button type="button" id="reason-play"></button>
+            </div>
+            <div aria-live="polite" aria-atomic="true">
+              <p id="reason-caption"></p><small id="reason-source"></small>
+            </div>
+          </div>
+        </details>
         <div class="map">
           <canvas id="map" aria-label="配送経路地図" data-i18n-label="mapLabel"></canvas>
+          <svg id="reason-overlay" aria-hidden="true" focusable="false">
+            <path id="reason-route" pathLength="1" />
+            <path id="selected-road-line" />
+            <g id="reason-site" visibility="hidden">
+              <circle r="13" />
+              <path id="reason-symbol" />
+            </g>
+          </svg>
           <span class="north" aria-label="上方向が北" data-i18n-label="north">▲<br>N</span>
           <div class="zoom"><button id="plus" type="button" aria-label="地図を拡大" data-i18n-label="zoomIn">+</button><button id="minus" type="button" aria-label="地図を縮小" data-i18n-label="zoomOut">−</button></div>
           <div class="map-legend">
@@ -53,12 +79,23 @@
             <span><i class="baseline"></i><b data-i18n="normalRoute">平常時の経路</b></span>
             <span><i class="danger"></i><b data-i18n="closedRoads">閉鎖道路</b></span>
             <span><i class="area"></i><b data-i18n="isolatedAreas">孤立地区</b></span>
+            <span><i class="selected-line"></i><b data-i18n="selectedSegment">選択区間</b></span>
           </div>
         </div>
         <div id="attribution" class="attribution" hidden><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
         <div class="road-input"><label for="road" data-i18n="selectRoad">道路を選択</label><select id="road"></select><button id="toggle-road" type="button" data-i18n="toggleRoad">閉鎖 / 解除</button></div>
       </section>
       <section class="panel" aria-labelledby="districts-heading">
+        <section id="road-evidence" class="district-card evidence-card" aria-live="polite" aria-labelledby="road-evidence-heading">
+          <h2 id="road-evidence-heading" data-i18n="roadEvidence">この道路の判定根拠</h2>
+          <strong id="road-outcome"></strong>
+          <dl id="depth-comparison" hidden>
+            <div><dt data-i18n="modelDepth">県の想定浸水深</dt><dd id="model-depth"></dd></div>
+            <div><dt data-i18n="fleetCutoff">デモ車両の除外基準</dt><dd id="fleet-cutoff"></dd></div>
+          </dl>
+          <p id="road-formula"></p>
+          <details><summary data-i18n="sources">データの出典</summary><p id="road-limits" data-i18n="roadLimits"></p></details>
+        </section>
         <div class="panel-top"><h2 id="districts-heading" data-i18n="districts">地区別の影響</h2></div>
         <div id="districts" class="districts" role="group" aria-labelledby="districts-heading"></div>
         <section class="district-card" id="district-card" aria-labelledby="district-heading">
@@ -66,23 +103,37 @@
             <h3 id="district-heading">地区を選択</h3>
             <div id="district-status"></div>
           </div>
+          <p id="route-impact"></p>
           <div id="district-action" class="district-action" aria-live="polite"></div>
-          <a id="relief-district" href="/relief.html#oracle" data-i18n="reliefDistrict" hidden>給付案と被害根拠を見る</a>
+          <button type="button" id="show-reason" aria-controls="route-reason" aria-expanded="false" data-i18n="showReason" hidden>判定の理由を見る</button>
+          <details id="district-calculation" class="district-calculation" hidden>
+            <summary data-i18n="calculationInputs">計算式と入力値を見る</summary>
+            <p id="route-calculation"></p>
+            <p id="road-cost"></p>
+            <div id="supply-calculation"></div>
+          </details>
+        </section>
+        <section class="district-card" aria-labelledby="map-oracle-heading">
+          <h3 id="map-oracle-heading" data-i18n="fundImpact">財団の孤立加算</h3>
+          <strong id="grant-decision" aria-live="polite"></strong>
+          <div id="grant-receipts"></div>
+          <p id="map-score-context"></p>
+          <details id="verified-score" class="district-calculation" hidden><summary data-i18n="scoreInputs">観測値・配点・出典</summary><strong id="map-score"></strong><ul id="map-score-inputs"></ul><p id="score-limits"></p></details>
         </section>
       </section>
     </div>
     <details class="panel details">
-      <summary data-i18n="details">詳細を見る</summary>
+      <summary data-i18n="modelDetails">在庫・データと計算方法</summary>
       <div class="detail-grid">
         <div id="inventory" class="inventory"></div>
         <section class="recommendations" aria-labelledby="placement-heading">
           <h2 id="placement-heading" data-i18n="placement">物資の事前配置案</h2>
           <div id="proposals"></div>
         </section>
-        <section class="analysis" aria-labelledby="agent-heading">
-          <h2 id="agent-heading">AI Logistics Agent</h2><span id="agent-mode"></span>
+        <details class="analysis">
+          <summary>AI Logistics Agent</summary><span id="agent-mode"></span>
           <div id="agent"></div>
-        </section>
+        </details>
         <section class="assumptions"><h2 data-i18n="assumptions">シナリオと計算の前提</h2><ul id="assumptions"></ul></section>
       </div>
     </details>

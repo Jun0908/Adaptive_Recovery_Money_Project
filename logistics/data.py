@@ -1,4 +1,5 @@
 import csv
+import gzip
 import json
 import logging
 import os
@@ -11,6 +12,7 @@ from .labels import SOURCE_LABELS_EN, add_feature_label
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "data" / "sample"
 LOCAL_MAP = ROOT / "data" / "local" / "kesennuma.geojson"
+PUBLIC_MAP = ROOT / "data" / "oracle" / "kesennuma-a40.geojson.gz"
 ITEMS = {
     "water": ("水", "L"),
     "food": ("食料", "食"),
@@ -70,11 +72,13 @@ def load_dataset(path=None):
     selected = path
     if selected is None:
         selected = os.getenv("LOGISTICS_MAP")
-        if selected is None and LOCAL_MAP.is_file():
-            selected = LOCAL_MAP
+        if selected is None:
+            selected = PUBLIC_MAP if PUBLIC_MAP.is_file() else LOCAL_MAP
     if selected and selected != "sample":
         try:
-            geo = json.loads(Path(selected).read_text(encoding="utf-8"))
+            opener = gzip.open if Path(selected).suffix == ".gz" else open
+            with opener(selected, "rt", encoding="utf-8") as source:
+                geo = json.load(source)
             return Dataset(geo, stock)
         except (OSError, ValueError, KeyError, TypeError, nx.NetworkXException) as error:
             logging.getLogger(__name__).warning("地理スナップショットを読めません。模擬データに切り替えます: %s", error)

@@ -3,3 +3,4 @@ networkx==3.3
 uvicorn==0.30.6
 httpx==0.28.1
 xrpl-py==5.2.1
+pycryptodome==3.24.1

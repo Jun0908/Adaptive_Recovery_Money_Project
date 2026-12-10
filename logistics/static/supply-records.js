@@ -1,8 +1,8 @@
 export const supplyDonors = [
   { donor: ["海外財団 A", "Overseas foundation A"], purpose: ["水の調達", "Water"],
-    recipient: ["地域の店舗", "Local shop"], advance: 80, contingency: 20 },
+    recipient: ["地域の店舗", "Local shop"], advance: 3, contingency: 1 },
   { donor: ["海外財団 B", "Overseas foundation B"], purpose: ["配送費", "Transport"],
-    recipient: ["配送業者", "Carrier"], advance: 20, contingency: 0 },
+    recipient: ["配送業者", "Carrier"], advance: 1, contingency: 0 },
 ];
 export const advanceTotal = supplyDonors.reduce((total, donor) => total + donor.advance, 0);
 export const unusedTotal = supplyDonors.reduce((total, donor) => total + donor.contingency, 0);

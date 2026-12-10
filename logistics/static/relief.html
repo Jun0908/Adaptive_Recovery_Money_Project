@@ -7,7 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/relief.css">
-  <script type="module" src="/relief-ui.js"></script>
+  <script type="module" src="/relief-ui.js?v=a40-small-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -17,6 +17,7 @@
         <a href="/" data-i18n="demo">デモ</a>
         <a href="/logistics.html" data-i18n="logistics">物流地図</a>
         <a href="/relief.html" data-i18n="relief" aria-current="page">災害給付</a>
+        <a href="/bluetruth/" data-i18n="offlineDesk">オフライン受付</a>
       </nav>
       <div class="language-switch" role="group" aria-label="表示言語" data-i18n-label="language">
         <button type="button" data-language="en" aria-label="English" lang="en" aria-pressed="false">EN</button>
@@ -34,7 +35,7 @@
           <g id="flow-paths"></g><g id="flow-nodes"></g><g id="flow-markers" aria-hidden="true"></g>
         </svg>
         <div class="flow-key"><span data-label="fundLine"></span><span data-label="signalLine"></span><span data-label="returnLine"></span></div>
-        <div class="flow-map-credit"><a href="/logistics.html?scenario=compound&amp;district=peninsula" data-label="areaMap">唐桑方面の配送地図 ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+        <div class="flow-map-credit"><a href="/logistics.html?scenario=tsunami&amp;district=peninsula" data-label="areaMap">唐桑方面の配送地図 ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
       </div>
       <div class="story-controls">
         <div id="flow-steps" role="group" aria-labelledby="flow-caption"></div>
@@ -54,12 +55,15 @@
     </details>
     <details class="panel relief-panel" id="oracle">
       <summary data-label="oracleDetails">被害データと給付条件</summary>
-      <p id="decision-rule"></p>
       <div id="payout-oracle">
-        <p id="score"></p><div id="evidence"></div><div id="credentials"></div>
+        <h2 id="score"></h2>
+        <ul id="score-inputs"></ul><p id="score-equation"></p>
+        <p id="decision-rule"></p>
+        <div id="evidence"></div><div id="credentials"></div>
       </div>
       <h2 id="historical-score"></h2><div id="historical-evidence"></div>
       <p id="historical-limit" data-label="historicalLimit"></p>
+      <a id="verified-receipts" href="/a40-testnet-receipts.json" data-label="verifiedReceipts" hidden>この判定で確定したTestnet取引6件（JSON）</a>
     </details>
     <p id="payment-status" role="status"></p>
     <footer class="demo-next"><a href="/operator.html" data-label="operatorLink">管理者用</a></footer>

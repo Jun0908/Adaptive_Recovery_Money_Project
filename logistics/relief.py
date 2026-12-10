@@ -35,7 +35,7 @@ class SignedClaim(BaseModel):
     version: int = Field(strict=True, ge=1, le=1)
     network: str = Field(pattern="^xrpl-testnet$")
     type: str = Field(pattern="^relief-claim$")
-    event_id: str = Field(pattern="^kesennuma-drill-v1$")
+    event_id: str = Field(pattern="^kesennuma-(drill-v1|a40-[0-9a-f]{12})$")
     claim_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     wallet: str = Field(pattern=r"^r[1-9A-HJ-NP-Za-km-z]{24,34}$")
     grants: list[str] = Field(min_length=1, max_length=2)
@@ -137,6 +137,29 @@ def replay_oracle(drill, evidence):
             "observations": [*evidence["observations"], *[{**road, "points": 0} for road in roads], route]}
 
 
+def tsunami_oracle(dataset, history):
+    result, _ = simulate(dataset, find_routes(dataset.graph, dataset.warehouses), ScenarioInput(scenario="tsunami"))
+    district = next(row for row in result["districts"] if row["id"] == "peninsula")
+    policy = dataset.geo["flood_policy"]
+    closed = set(result["closed_road_ids"])
+    baseline = district["baseline"]
+    after = district["scenario"]
+    affected = [key for key in (baseline or {}).get("road_ids", []) if key in closed]
+    roads = [{"id": key, "osm_way_ids": dataset.roads[key]["osm_way_ids"],
+              "depth_band_m": dataset.roads[key]["depth_band_m"]} for key in affected]
+    route = {"id": "G-01", "kind": "modelled", "scenario": "tsunami", "zone": "peninsula",
+             "source": policy["version"], "closed_road_ids": sorted(closed), "policy": policy,
+             "baseline_route": baseline, "scenario_route": after, "affected_route_segments": roads,
+             "value": "到達可能" if after else "到達不能", "points": 30 if baseline and not after else 0}
+    observations = [*history["observations"], route]
+    digest = sha256(canonical(observations)).hexdigest()
+    return {"id": "kesennuma-a40-" + digest[:12], "profile": "historical_replay", "rule": policy["policy"],
+            "zone": "peninsula", "dataset_mode": dataset.geo["mode"], "isolated": bool(baseline and not after),
+            "score": history["score"] + route["points"], "review_required": baseline is None,
+            "grant_amounts": {"base": 2, "isolated-top-up": 1},
+            "road_reports": [], "observations": observations, "evidence_sha256": digest}
+
+
 def allocations(oracle):
     if oracle.get("review_required"):
         return []
@@ -147,13 +170,20 @@ def allocations(oracle):
     if oracle["isolated"] and oracle["score"] >= 70:
         base.insert(1, {"id": "foundation-a", "donor": "foundation", "household": "household-a",
                         "amount": 50, "rule": "isolated-top-up"})
-    return [{**row, "funding_key": f"{oracle['id']}/{row['household']}/{row['donor']}/{row['rule']}"}
+    amounts = oracle.get("grant_amounts", {})
+    return [{**row, "amount": amounts.get(row["rule"], row["amount"]),
+             "funding_key": f"{oracle['id']}/{row['household']}/{row['donor']}/{row['rule']}"}
             for row in base if REGISTER.get(row["household"]) == oracle["zone"]]
 
 
 def donor_totals(rows):
     return {role: sum(row["amount"] for row in rows if row["donor"] == role)
             for role in dict.fromkeys(row["donor"] for row in rows)}
+
+
+def escrow_memos(oracle, row):
+    reference = "/".join(filter(None, [oracle["id"], row["id"], oracle.get("evidence_sha256")]))
+    return [{"Memo": {"MemoData": reference.encode().hex().upper()}}]
 
 
 class Relief:
@@ -178,9 +208,12 @@ class Relief:
             # Completed grants from before oracle versioning used the bundled drill inputs.
             self.oracle = damage_snapshot(load_dataset(""))
         else:
-            drill = damage_snapshot(dataset)
-            self.oracle = (drill if os.getenv("RELIEF_ORACLE_PROFILE") == "synthetic_drill" else
-                           replay_oracle(drill, self.historical))
+            synthetic = os.getenv("RELIEF_ORACLE_PROFILE") == "synthetic_drill"
+            if dataset.geo.get("flood_policy") and not synthetic:
+                self.oracle = tsunami_oracle(dataset, self.historical)
+            else:
+                drill = damage_snapshot(dataset)
+                self.oracle = drill if synthetic else replay_oracle(drill, self.historical)
         self.practice_wallet = None
         if not self.net:
             self.practice_wallet = Wallet.from_seed(self.state["practice_seed"]) if "practice_seed" in self.state else Wallet.create()
@@ -256,7 +289,7 @@ class Relief:
         if sum(self.net.account(role) == wallet.classic_address for role in REGISTER) != 1:
             return False
         if issue and household not in self.state["id_check"]:
-            challenge = f"{EVENT}/{household}/{uuid4().hex}".encode()
+            challenge = f"{self.oracle['id']}/{household}/{uuid4().hex}".encode()
             signature = bytes.fromhex(keypairs.sign(challenge, wallet.private_key))
             if (keypairs.derive_classic_address(wallet.public_key) != wallet.classic_address or
                     not keypairs.is_valid_message(challenge, signature, wallet.public_key)):
@@ -349,7 +382,7 @@ class Relief:
                     "TransactionType": "EscrowCreate", "Destination": self.net.account(grant["household"]),
                     "Amount": self.net.amount(grant["amount"]), "Condition": grant["condition"],
                     "CancelAfter": grant["expires_at"] - RIPPLE_EPOCH,
-                    "Memos": [{"Memo": {"MemoData": f"{EVENT}/{grant['id']}".encode().hex().upper()}}],
+                    "Memos": escrow_memos(self.oracle, grant),
                 })
                 if not receipt:
                     continue
@@ -367,7 +400,7 @@ class Relief:
             if not rows or not all(row["status"] == "locked" for row in rows):
                 raise HTTPException(409, "Household A's grants must be locked before exporting a claim")
             wallet = self.net.wallets["household-a"] if self.net else self.practice_wallet
-            ticket = {"version": 1, "network": "xrpl-testnet", "type": KIND, "event_id": EVENT,
+            ticket = {"version": 1, "network": "xrpl-testnet", "type": KIND, "event_id": self.oracle["id"],
                       "claim_id": uuid4().hex, "wallet": wallet.classic_address,
                       "grants": [row["id"] for row in rows], "expires_at": min(row["expires_at"] for row in rows),
                       "nonce": uuid4().hex}

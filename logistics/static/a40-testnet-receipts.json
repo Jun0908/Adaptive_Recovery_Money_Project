@@ -1,0 +1,55 @@
+{
+  "network": "XRPL Testnet",
+  "asset": "RLUSD",
+  "issuer": "rpcFL7MzZvGYFCihoUx9nrhhgAp4nSDdvG",
+  "event_id": "kesennuma-a40-9c7a5d5b3571",
+  "evidence_sha256": "9c7a5d5b3571023915c982ec592c9f92bfff6264695e7319998c81b500368f11",
+  "score": 100,
+  "grants": [
+    {
+      "id": "city-a",
+      "donor": "city",
+      "household": "household-a",
+      "amount": 2,
+      "rule": "base",
+      "funding_key": "kesennuma-a40-9c7a5d5b3571/household-a/city/base",
+      "status": "paid",
+      "escrow_id": "3725D8CFC4B50F80FD5786DF849B92E2C9A915571261EB1E9897E7E836197191",
+      "create_hash": "20CE565DBC3B83F8D57D8586B5834987028C49378F8753501607E69806D511B3",
+      "create_ledger": 366949,
+      "settlement_type": "EscrowFinish",
+      "settlement_hash": "0EB72CAE82D3FDCBCD43B92AC0BCCEBB4EF7C1CD7D4C99FD1EA104A5E3B3FF16",
+      "settlement_ledger": 366961
+    },
+    {
+      "id": "foundation-a",
+      "donor": "foundation",
+      "household": "household-a",
+      "amount": 1,
+      "rule": "isolated-top-up",
+      "funding_key": "kesennuma-a40-9c7a5d5b3571/household-a/foundation/isolated-top-up",
+      "status": "paid",
+      "escrow_id": "27DA7B307425311ECD76A50164CAA72CFA21DCC6B09F6CD5E691B6FBAE9D9EAB",
+      "create_hash": "01AFCB49ED51FACB4EA69621BCA134D2440B2DE5FD1BBF3E02D7EA4170ED5CAF",
+      "create_ledger": 366951,
+      "settlement_type": "EscrowFinish",
+      "settlement_hash": "555B63E8E6E3414B38DC0A981C368B2530BFE0A2524125D7AFA14833B0C7739E",
+      "settlement_ledger": 366967
+    },
+    {
+      "id": "city-b",
+      "donor": "city",
+      "household": "household-b",
+      "amount": 2,
+      "rule": "base",
+      "funding_key": "kesennuma-a40-9c7a5d5b3571/household-b/city/base",
+      "status": "returned",
+      "escrow_id": "A9BD574D921E238ECAE08389EF82607F1E30D9A0F834D518CA4E5C676DFAC234",
+      "create_hash": "134871B9D3210E34E6C9B59852F5651455A586C8D374506D7F6440703EF29552",
+      "create_ledger": 366957,
+      "settlement_type": "EscrowCancel",
+      "settlement_hash": "01212C420F4102857B3D664AF32E7D460CD262365B685409D91FB36899C4B38A",
+      "settlement_ledger": 366997
+    }
+  ]
+}

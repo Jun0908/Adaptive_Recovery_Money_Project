@@ -1,0 +1,27 @@
+.desk { max-width: 940px; margin: auto; }
+.desk-heading { display: flex; align-items: center; justify-content: space-between; margin: 1.2rem 0; gap: .8rem; }
+.desk-heading p, .station { color: var(--mint); font-weight: 650; }
+.desk-card { display: grid; grid-template-columns: minmax(15rem, 40%) 1fr; overflow: hidden; }
+.desk-code { display: grid; justify-items: center; align-content: center; gap: .8rem; padding: 2rem 1rem; background: #102b34; }
+#qr { width: min(100%, 13.5rem); aspect-ratio: 1; background: white; }
+#qr svg { display: block; width: 100%; height: 100%; }
+#expires { font-size: .85rem; font-variant-numeric: tabular-nums; }
+.desk-controls { padding: clamp(1.2rem, 4vw, 2.6rem); align-self: center; }
+.desk-controls h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin: .35rem 0 .6rem; }
+#connect { margin: 1.25rem 0 .5rem; background: var(--mint); color: var(--bg); font-weight: 700; padding: .55rem 1.1rem; }
+#connection { min-height: 1.6em; font-size: .88rem; }
+.desk-state { padding: 1.2rem; margin-top: 1rem; }
+.desk-state dl { margin: .6rem 0 0; }
+.desk-state dl div { display: flex; justify-content: space-between; gap: .5rem 1rem; padding: .7rem 0; border-top: 1px solid var(--line); }
+.desk-state dt { color: var(--muted); }
+.desk-state dd { margin: 0; }
+.desk-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: .65rem 0; }
+#start, #complete { background: var(--mint); color: var(--bg); font-weight: 700; }
+#enroll { display: grid; gap: .65rem; margin: .8rem 0; justify-items: start; }
+#enroll label { display: grid; gap: .25rem; width: min(100%, 32rem); color: var(--muted); }
+#enroll input { width: 100%; }
+@media (max-width: 620px) {
+  .desk-card { grid-template-columns: 1fr; }
+  .desk-state dl div { flex-direction: column; }
+  .desk-code { padding: 1rem; }
+}

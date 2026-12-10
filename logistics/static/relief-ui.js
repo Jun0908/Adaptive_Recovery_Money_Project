@@ -1,6 +1,7 @@
 import { currentLanguage } from "./language.js";
+import { renderOracleScore } from "./oracle-score.js?v=a40-1";
 import { paintFlow } from "./relief-flow.js";
-import { paintCase } from "./relief-case.js";
+import { paintCase } from "./relief-case.js?v=a40-1";
 import { bindLanguage, localizePage, translation } from "./page-language.js";
 
 const $ = id => document.getElementById(id);
@@ -16,8 +17,14 @@ const labels = {
   vault: ["XRPL 金庫", "XRPL escrow"], loadingStory: ["給付記録を読み込み中…", "Loading payments…"],
   records: ["給付額と取引記録", "Amounts and transaction receipts"],
   oracleDetails: ["被害データと給付条件", "Damage evidence and donor rules"],
-  donorRules: ["市は対象地区の登録世帯に各100 RLUSD。財団は地区が孤立し、被害スコアが70以上の場合に世帯Aへ50 RLUSDを加算します。",
-    "The city allocates 100 RLUSD per registered household in the affected district. The foundation adds 50 RLUSD for household A if the district is isolated and its damage score reaches 70."],
+  shakeThreshold: ["震度6弱以上", "JMA intensity 6 Lower or above"],
+  waveThreshold: ["沖合の津波が3 m以上", "Offshore tsunami of at least 3 m"],
+  routeThreshold: ["複合災害の道路閉鎖を適用して倉庫から再探索", "Search from the warehouse after compound-scenario closures"],
+  blocked: ["到達不能", "Unreachable"], connected: ["配送可能", "Reachable"],
+  pointsUnit: ["点", " pts"],
+  scoreSum: ["被害スコア", "Damage score"],
+  donorRules: ["市は対象地区の登録世帯に各{base} RLUSD。財団は地区が孤立し、被害スコアが70以上の場合に世帯Aへ{extra} RLUSDを加算します。",
+    "The city allocates {base} RLUSD per registered household in the affected district. The foundation adds {extra} RLUSD for household A if the district is isolated and its damage score reaches 70."],
   status: ["ドナー別の給付状況", "Donor settlement"],
   all: ["全ドナー", "All donors"], city: ["市", "City"], foundation: ["財団", "Foundation"],
   "household-a": ["世帯A", "Household A"], "household-b": ["世帯B", "Household B"],
@@ -42,9 +49,11 @@ const labels = {
   syntheticPayout: ["この給付デモの判定には模擬観測を使用", "This payout drill used simulated observations"],
   operatorLink: ["管理者用", "Operator controls"],
   sourceMap: ["国土地理院の浸水地図を開く", "Open the GSI inundation map"],
+  verifiedReceipts: ["この判定で確定したTestnet取引6件（JSON）", "Validated Testnet receipts for this decision (JSON)"],
 };
 const t = name => translation(labels, name);
 let view;
+let archivedRun;
 
 function text(tag, value) {
   const node = document.createElement(tag);
@@ -86,15 +95,26 @@ function paint() {
   $("donor").replaceChildren(...["all", "city", "foundation"].map(id => new Option(t(id), id)));
   $("donor").value = donor;
   if (!view) return;
+  $("verified-receipts").hidden = !archivedRun || archivedRun.evidence_sha256 !== view.oracle.evidence_sha256 ||
+    !view.policy.every(row => archivedRun.grants.some(grant => grant.id === row.id && grant.amount === row.amount));
   paintFlow(view);
   paintCase(view);
-  $("decision-rule").textContent = t("donorRules");
+  $("decision-rule").textContent = view.oracle.review_required
+    ? (currentLanguage() === "ja" ? "道路報告の確認待ち。配分は保留です。" : "Road reports require review. Allocation is on hold.")
+    : t("donorRules").replace("{base}", view.oracle.grant_amounts?.base ?? 100)
+      .replace("{extra}", view.oracle.grant_amounts?.["isolated-top-up"] ?? 50);
   $("relief-mode").textContent = `${t(view.mode === "testnet" ? "live" : "practice")} · ${view.asset}`;
   paintHistorical(view.historical_oracle);
   $("score").textContent = `${view.oracle.score}/100 · ${t(view.oracle.profile === "historical_replay" ? "replay" : "syntheticPayout")}`;
-  const drill = view.oracle.observations.filter(row => row.kind !== "recorded" && row.kind !== "mapped");
+  renderOracleScore(view.oracle, currentLanguage(), $("score-inputs"), $("score-equation"));
+  const drill = view.oracle.observations.filter(row => row.time && row.kind !== "recorded" && row.kind !== "mapped");
   $("evidence").replaceChildren(...drill.map(row => text("p",
     `${row.id} · ${t(row.id)} · ${currentLanguage() === "ja" ? row.value + " · " : ""}${row.points}/100 · ${row.time}`)));
+  if (view.oracle.evidence_sha256) {
+    const hash = text("p", "EscrowCreate Memo · SHA-256 · " + view.oracle.evidence_sha256);
+    hash.style.overflowWrap = "anywhere";
+    $("evidence").append(hash);
+  }
   $("credentials").replaceChildren(...(view.households ?? []).map(row => {
     const line = text("p", `${t(row.id)} · ${t("syntheticId")}`);
     if (row.credential_hash) line.append(" · ", transaction(row.credential_hash, t("credential")));
@@ -132,5 +152,7 @@ async function refresh() {
 $("donor").onchange = paint;
 if (location.hash === "#oracle") $("oracle").open = true;
 bindLanguage(paint);
+fetch("/a40-testnet-receipts.json").then(response => response.ok ? response.json() : null)
+  .then(record => { archivedRun = record; if (view) paint(); }).catch(() => {});
 refresh().catch(error => { $("payment-status").textContent = error.message; });
 setInterval(() => refresh().catch(() => {}), 5000);

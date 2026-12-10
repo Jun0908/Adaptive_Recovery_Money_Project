@@ -78,6 +78,16 @@ canvas { display: block; height: 100%; width: 100%; cursor: crosshair; }
 .map-legend .baseline { background: #9da8fb; }
 .map-legend .danger { background: var(--orange); }
 .map-legend .area { height: .55rem; border-radius: .1rem; background: #845151; }
+.map-legend .selected-line { background: #ffe19b; }
+#selected-road-line { fill: none; stroke: #ffe19b; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #181820); }
+.evidence-card h2 { font-size: .9rem; color: var(--muted); margin-bottom: .45rem; }
+#depth-comparison:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .65rem 0; }
+#depth-comparison div { padding: .45rem .6rem; border-left: 2px solid var(--mint); background: #172e3a; }
+#depth-comparison dt, .evidence-card details { font-size: .75rem; color: var(--muted); }
+#depth-comparison dd { margin: .15rem 0 0; font-weight: 700; }
+.evidence-card p, #route-impact, #map-score-context { margin: .35rem 0; font-size: .82rem; }
+#grant-receipts { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .83rem; }
+#grant-receipts:not(:empty) { margin: .4rem 0; }
 summary { cursor: pointer; }
 .road-input { padding: .6rem .8rem; font-size: .78rem; justify-content: start; }
 .road-input select { flex: 1; min-width: 0; }
@@ -91,7 +101,10 @@ summary { cursor: pointer; }
 .district-card { margin: .85rem; padding: .9rem; border: 1px solid var(--line); border-radius: .55rem; scroll-margin: 1rem; }
 .district-card-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .55rem; margin-bottom: .55rem; }
 .district-card-heading h3 { margin: 0; font-size: 1.05rem; }
-#relief-district:not([hidden]) { display: inline-block; margin-top: .65rem; font-size: .82rem; }
+.district-calculation { margin-top: .75rem; font-size: .82rem; }
+.district-calculation summary { color: var(--mint); }
+.district-calculation p { margin-top: .45rem; }
+.district-calculation ul { padding-left: 1.15rem; line-height: 1.7; font-variant-numeric: tabular-nums; }
 .action-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; }
 .action-main strong { color: var(--mint); font-size: clamp(1.35rem, 3.2vw, 1.95rem); line-height: 1.3; overflow-wrap: anywhere; }
 .action-main span { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
@@ -107,6 +120,27 @@ th, td { padding: .48rem .23rem; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 500; }
 .details { margin: .8rem 0; }
 .details > summary { padding: .8rem 1rem; }
+.route-reason { margin: 0 .85rem .7rem; border: 1px solid #39545f; border-radius: .6rem; scroll-margin-top: .65rem; }
+.route-reason > summary { color: var(--mint); font-size: .85rem; padding: .6rem .8rem; }
+.reason-body { padding: 0 .8rem .65rem; }
+.reason-body h3 { font-size: 1.05rem; margin: .15rem 0 .65rem; }
+.reason-controls, #reason-steps { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; }
+.reason-controls { justify-content: space-between; margin-bottom: .55rem; }
+.reason-controls button { min-height: 2rem; font-size: .78rem; }
+#reason-steps button[aria-pressed="true"], #show-reason { background: #184640; color: var(--mint); border-color: #42786f; }
+#reason-caption { color: var(--text); font-variant-numeric: tabular-nums; font-size: .9rem; }
+#reason-source { color: var(--muted); font-size: .74rem; }
+#show-reason:not([hidden]) { display: block; margin-top: .65rem; }
+#reason-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#reason-route { fill: none; stroke: #bdc7ff; stroke-width: 4; stroke-linecap: round; }
+#reason-site circle { fill: #153945; stroke: var(--mint); stroke-width: 2; }
+#reason-symbol { fill: none; stroke: #aaffee; stroke-width: 1.7; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  #reason-route[d] { stroke-dasharray: 1; animation: reason-trace 1.45s ease-out both; }
+  #reason-site[visibility="visible"] circle { animation: reason-site-in .4s ease-out both; }
+}
+@keyframes reason-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes reason-site-in { from { opacity: 0; } to { opacity: 1; } }
 #proposals, #agent { color: var(--muted); }
 #agent { white-space: pre-line; line-height: 1.65; }
 #agent-mode { color: var(--muted); font-size: .72rem; }

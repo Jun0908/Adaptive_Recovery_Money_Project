@@ -66,9 +66,11 @@ internal class BluetoothTransport : Closeable {
         while (true) onMessage(Frames.read(input))
     }
 
-    fun send(message: RelayMessage) = synchronized(writeLock) {
+    fun send(message: RelayMessage) = sendBytes(message.bytes)
+
+    fun sendBytes(bytes: ByteArray) = synchronized(writeLock) {
         val connected = synchronized(lock) { checkNotNull(socket) }
-        Frames.write(DataOutputStream(connected.outputStream), message.bytes)
+        Frames.write(DataOutputStream(connected.outputStream), bytes)
     }
 
     override fun close() = synchronized(lock) {

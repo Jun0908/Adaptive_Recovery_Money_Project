@@ -30,8 +30,8 @@ SKILL_ROOT = ("https://raw.githubusercontent.com/XRPLF/xrpl-dev-portal/"
               f"{SKILL_REVISION}/.claude/skills/xrpl-skills")
 # Public accounts from the existing Testnet run, reused as fictional delivery roles.
 DEMO_BUDGETS = (
-    ("A", "rso2RRRYLXfJkMNZ9tUdyd1JtN9bpTamYd", "raJNoMUpToVKMtTALDJQA17Xnr3VSaAdik", 100),
-    ("B", "rQBbcX8anoJQnFioytrKHrYoabWTGPxExY", "rP7xYUA8EG6xm8FKAKPFJUoVAy8g9TjDwt", 20),
+    ("A", "rso2RRRYLXfJkMNZ9tUdyd1JtN9bpTamYd", "raJNoMUpToVKMtTALDJQA17Xnr3VSaAdik", 4),
+    ("B", "rQBbcX8anoJQnFioytrKHrYoabWTGPxExY", "rP7xYUA8EG6xm8FKAKPFJUoVAy8g9TjDwt", 1),
 )
 
 
@@ -254,7 +254,7 @@ class DeliveryRequest(BaseModel):
 def delivery_router():
     router = APIRouter(prefix="/api/delivery")
     lock = Lock()
-    log_path = Path(os.getenv("DELIVERY_LOG", ROOT / "data/local/delivery-latest.json"))
+    log_path = Path(os.getenv("DELIVERY_LOG", ROOT / "data/local/delivery-small-latest.json"))
 
     @router.get("/latest")
     def read_latest():

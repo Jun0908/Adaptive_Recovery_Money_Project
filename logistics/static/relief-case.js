@@ -155,7 +155,10 @@ async function verify(row) {
     const matchesObject = (receipt,change)=>receipt.meta.AffectedNodes.some(n=>
       n[change]?.LedgerEntryType === "Escrow" && n[change].LedgerIndex === row.escrow_id);
     const token = snapshot.asset !== "RLUSD" || (tx.Amount?.issuer === "rpcFL7MzZvGYFCihoUx9nrhhgAp4nSDdvG" && tx.Amount.currency === "524C555344000000000000000000000000000000");
-    const valid = tx.TransactionType === "EscrowCreate" && tx.Account === snapshot.wallets[row.donor] &&
+    const ref = [snapshot.oracle.id, row.id, snapshot.oracle.evidence_sha256].join("/");
+    const memoHex = Array.from(new TextEncoder().encode(ref), b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+    const memoMatches = !snapshot.oracle.evidence_sha256 || tx.Memos?.some(m=>m.Memo?.MemoData===memoHex);
+    const valid = memoMatches && tx.TransactionType === "EscrowCreate" && tx.Account === snapshot.wallets[row.donor] &&
       tx.Destination === snapshot.wallets[row.household] && Number(tx.Amount?.value) === row.amount && token &&
       tx.CancelAfter + 946684800 === row.expires_at && !!tx.Condition &&
       settlement.TransactionType === (row.status === "returned" ? "EscrowCancel" : "EscrowFinish") &&

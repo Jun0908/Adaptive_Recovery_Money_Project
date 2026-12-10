@@ -7,7 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/relief.css">
-  <script type="module" src="/demo-ui.js"></script>
+  <script type="module" src="/demo-ui.js?v=small-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -17,6 +17,7 @@
         <a href="/" data-i18n="demo" aria-current="page">デモ</a>
         <a href="/logistics.html" data-i18n="logistics">物流地図</a>
         <a href="/relief.html" data-i18n="relief">災害給付</a>
+        <a href="/bluetruth/" data-i18n="offlineDesk">オフライン受付</a>
       </nav>
       <div class="language-switch" role="group" aria-label="表示言語" data-i18n-label="language">
         <button type="button" data-language="en" aria-label="English" lang="en" aria-pressed="false">EN</button>
@@ -56,7 +57,7 @@
       <section id="supply-records" class="supply-records" aria-labelledby="supply-records-title" hidden></section>
       <p id="supply-agent-link" class="supply-detail" hidden><a href="#delivery-agent" data-label="agentEvidence">実行したAgentの判断を見る ↘</a></p>
       <details class="supply-detail"><summary data-label="supplyBasis">この場面の根拠・前提</summary><p id="supply-note"></p></details>
-      <div class="flow-map-credit"><span data-label="supplyPlace">宮城県気仙沼市・唐桑地区</span> · <a href="/logistics.html?scenario=compound&amp;district=peninsula" data-label="areaMap">地図で根拠を見る ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+      <div class="flow-map-credit"><span data-label="supplyPlace">宮城県気仙沼市・唐桑地区</span> · <a href="/logistics.html?scenario=tsunami&amp;district=peninsula" data-label="areaMap">地図で根拠を見る ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
       <div id="demo-next" class="demo-next" hidden><a href="/relief.html" data-label="showPayments">世帯への直接給付を見る</a></div>
     </section>
     <section id="delivery-agent" class="panel delivery-agent" aria-labelledby="delivery-heading">

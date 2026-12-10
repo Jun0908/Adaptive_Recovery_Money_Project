@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>オフライン受付 · Adaptive Recovery Money</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="./desk.css">
+  <script type="module" src="./desk.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><a href="/">Adaptive Recovery Money</a></div>
+    <div class="header-actions">
+      <nav class="public-nav" aria-label="プロジェクト" data-i18n-label="projectNav">
+        <a href="/" data-i18n="demo">デモ</a>
+        <a href="/logistics.html" data-i18n="logistics">物流地図</a>
+        <a href="/relief.html" data-i18n="relief">災害給付</a>
+        <a href="/bluetruth/" data-i18n="offlineDesk" aria-current="page">オフライン受付</a>
+      </nav>
+      <div class="language-switch" role="group" aria-label="表示言語" data-i18n-label="language">
+        <button type="button" data-language="en" aria-label="English" lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-language="ja" aria-label="日本語" lang="ja" aria-pressed="true">JP</button>
+      </div>
+    </div>
+  </header>
+  <main class="desk">
+    <header class="desk-heading">
+      <div><p>BlueTruth</p><h1 data-i18n="offlineDesk">オフライン受付</h1></div>
+      <span id="network" class="mode"></span>
+    </header>
+    <section class="panel desk-card" aria-labelledby="desk-title">
+      <div class="desk-code"><div id="qr" role="img"></div><p id="expires"></p></div>
+      <div class="desk-controls">
+        <p class="station" data-label="station">気仙沼市 · 唐桑配布拠点</p>
+        <h2 id="desk-title" data-label="title">受付端末を接続</h2>
+        <p data-label="guide">ペアリング済みのAndroidで受付QRを読み取り、接続待ちにします。</p>
+        <button id="connect" type="button"></button>
+        <p id="connection" role="status"></p>
+      </div>
+    </section>
+    <section class="panel desk-state" aria-labelledby="readiness">
+      <h2 id="readiness" data-label="readiness">受付の準備状況</h2>
+      <dl>
+        <div><dt data-label="offline">ページのオフライン保存</dt><dd id="cache" role="status"></dd></div>
+        <div><dt data-label="handover">物資の引き渡し</dt><dd id="handover-state" role="status"></dd></div>
+      </dl>
+      <p id="public-evidence" hidden><a href="https://testnet.xrpl.org/transactions/DC4B6913F960B58DE29DE1F1441E499711B185BBA03BA5530B352604D21C0A8D" data-label="publicEvidence">検証済みの受領記録を開く ↗</a></p>
+    </section>
+    <section class="panel desk-state" id="collection" hidden>
+      <h2 data-label="household">世帯A · 水1箱</h2>
+      <p id="handover-help"></p>
+      <div class="desk-buttons">
+        <button id="start" type="button" data-label="start" hidden></button>
+        <button id="complete" type="button" data-label="complete" hidden></button>
+        <button id="sync" type="button" data-label="sync" hidden></button>
+        <a id="xrpl" target="_blank" rel="noopener" data-label="explorer" hidden></a>
+      </div>
+      <p id="sync-state" role="status"></p>
+    </section>
+    <details class="panel desk-state" id="setup">
+      <summary data-label="setup">初回の台帳登録</summary>
+      <form id="enroll">
+        <label><span data-label="phone-key">Androidアプリでコピーした公開鍵</span><input id="phone-key" required pattern="[a-fA-F0-9]{182}" spellcheck="false" autocomplete="off"></label>
+        <label><span data-label="admin">管理者トークン（Testnet）</span><input id="admin" type="password" autocomplete="off"></label>
+        <button id="enroll-submit" type="submit" data-label="register">台帳を登録する</button>
+      </form>
+      <p id="setup-state" role="status"></p>
+    </details>
+  </main>
+</body>
+</html>
