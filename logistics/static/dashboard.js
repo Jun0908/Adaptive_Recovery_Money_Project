@@ -141,6 +141,7 @@ function renderDistrict() {
   }
   const status = districtStatus(district);
   $("district-heading").textContent = localized(district, "name");
+  $("relief-district").hidden = district.id !== "peninsula";
   $("district-status").replaceChildren(element("span", status.text, `district-status ${status.state}`));
   renderAction(district);
   const time = route => route ? minutes(route.minutes) : t("unreachable");

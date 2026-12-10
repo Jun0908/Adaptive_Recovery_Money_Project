@@ -82,6 +82,7 @@ summary { cursor: pointer; }
 .district-card { margin: .85rem; padding: .9rem; border: 1px solid var(--line); border-radius: .55rem; scroll-margin: 1rem; }
 .district-card-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .55rem; margin-bottom: .55rem; }
 .district-card-heading h3 { margin: 0; font-size: 1.05rem; }
+#relief-district:not([hidden]) { display: inline-block; margin-top: .65rem; font-size: .82rem; }
 .action-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; }
 .action-main strong { color: var(--mint); font-size: clamp(1.35rem, 3.2vw, 1.95rem); line-height: 1.3; overflow-wrap: anywhere; }
 .action-main span { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }

@@ -1,4 +1,6 @@
 const messages = {
+  relief: ["災害給付", "Relief payments"],
+  reliefDistrict: ["給付案と被害根拠を見る", "View aid proposals and evidence"],
   title: ["気仙沼 災害物流シミュレーション", "Kesennuma Disaster Logistics Simulator"],
   place: ["気仙沼", "Kesennuma"],
   brand: ["災害物流", "Disaster Logistics"],

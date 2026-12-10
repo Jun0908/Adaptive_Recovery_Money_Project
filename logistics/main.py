@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from .agent import explain
 from .data import ROOT, SCENARIOS, load_dataset
 from .labels import SCENARIOS_EN
+from .relief import Relief, relief_router, relief_worker
 from .simulation import ScenarioInput, find_routes, simulate
 
 
@@ -19,7 +20,10 @@ def create_app(dataset=None):
     baseline = find_routes(dataset.graph, dataset.warehouses)
     runs = OrderedDict()
     runs_lock = Lock()
-    app = FastAPI(title="気仙沼 災害物流シミュレーション", version="0.1.0")
+    relief = Relief(dataset)
+    app = FastAPI(title="気仙沼 災害物流シミュレーション", version="0.1.0",
+                  lifespan=lambda _: relief_worker(relief))
+    app.include_router(relief_router(relief))
 
     @app.get("/api/prediction/map-data", summary="地図とシナリオの一覧", responses=response_example({
         "type": "FeatureCollection", "bbox": [141.540, 38.875, 141.617, 38.932],

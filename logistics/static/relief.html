@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adaptive Recovery Money</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/relief.css">
+  <script type="module" src="/relief-ui.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span><span data-label="place">気仙沼</span><span class="brand-divider">/</span><span data-label="relief">災害給付</span></span></div>
+    <div class="header-actions"><a href="/" data-label="map">配送地図</a><div class="language-switch" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-label="English">EN</button>
+      <button type="button" data-lang="ja" aria-label="日本語">JP</button>
+    </div></div>
+  </header>
+  <main>
+    <header class="replay-heading">
+      <div><p class="product-name">Adaptive Recovery Money</p><h1 data-label="lead">唐桑が孤立したら、誰に支援が届くか。</h1></div>
+      <span id="relief-mode" class="mode"></span>
+    </header>
+    <section class="panel story" aria-labelledby="flow-caption">
+      <div class="story-line"><div><p id="flow-context"></p><h2 id="flow-caption" aria-live="polite">給付記録を読み込み中…</h2></div><button id="flow-play" type="button" hidden></button></div>
+      <div class="flow-board">
+        <svg id="flow-map" viewBox="0 0 960 354" role="group" aria-labelledby="flow-description">
+          <title id="flow-description">唐桑の給付経路</title>
+          <g id="flow-paths"></g><g id="flow-nodes"></g><g id="flow-markers" aria-hidden="true"></g>
+        </svg>
+        <div class="flow-key"><span data-label="fundLine"></span><span data-label="signalLine"></span><span data-label="returnLine"></span></div>
+        <div class="flow-map-credit"><a href="/" data-label="areaMap">唐桑方面の配送地図 ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+      </div>
+      <div class="story-controls">
+        <div id="flow-steps" role="group" aria-labelledby="flow-caption"></div>
+        <p id="flow-note"></p>
+        <div id="flow-proofs"></div>
+      </div>
+    </section>
+    <section class="casebook" aria-labelledby="case-title">
+      <div class="case-nav"><h2 id="case-title" data-label="traceTitle">給付の根拠をたどる</h2><div id="case-picker" role="group" aria-labelledby="case-title"></div></div>
+      <div class="case-grid" id="case-trace"></div>
+    </section>
+    <details class="panel relief-panel">
+      <summary data-label="records">給付額と取引記録</summary>
+      <div class="metrics relief-metrics" id="totals"></div>
+      <div class="intro"><h2 data-label="status">ドナー別の給付状況</h2><select id="donor" aria-label="Donor"></select></div>
+      <div id="grants"></div>
+    </details>
+    <details class="panel relief-panel" id="oracle">
+      <summary data-label="oracleDetails">被害データと給付条件</summary>
+      <p id="decision-rule"></p>
+      <div id="payout-oracle">
+        <p id="score"></p><div id="evidence"></div><div id="credentials"></div>
+      </div>
+      <h2 id="historical-score"></h2><div id="historical-evidence"></div>
+      <p id="historical-limit" data-label="historicalLimit"></p>
+    </details>
+    <details class="panel relief-panel" id="continuity">
+      <summary data-label="continuity">通信断の受付と地域の供給回復</summary>
+      <p data-label="offlinePath"></p>
+      <p id="supply-scenario"></p>
+      <a href="/" data-label="openLogistics"></a>
+    </details>
+    <details class="panel relief-panel">
+      <summary data-label="operations">管理者操作 · AI / BlueTruth</summary>
+      <div id="ops" class="relief-controls">
+        <label id="auth-field" hidden><span data-label="token"></span><input id="admin-token" type="password" autocomplete="off"></label>
+        <button type="button" id="agent-plan" data-label="draft"></button>
+        <button type="button" id="allocate" data-label="approve"></button>
+        <button type="button" id="ticket" data-label="ticket"></button>
+      </div>
+      <div id="agent-output"></div>
+      <div class="relief-controls"><label for="relay-file" data-label="relay"></label><input id="relay-file" type="file" accept="application/json,.json"></div>
+    </details>
+    <p id="operator-status" role="status"></p>
+  </main>
+</body>
+</html>

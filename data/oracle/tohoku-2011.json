@@ -1,0 +1,47 @@
+{
+  "event_date": "2011-03-11",
+  "observations": [
+    {
+      "id": "JMA-2011",
+      "kind": "recorded",
+      "indicator": "jma_intensity",
+      "source": "気象庁",
+      "source_en": "Japan Meteorological Agency",
+      "station": "気仙沼市唐桑町",
+      "station_en": "Karakuwa, Kesennuma",
+      "time": "2011-03-11T14:46:00+09:00",
+      "measurement": 5.5,
+      "value": "震度6弱（計測震度5.5）",
+      "value_en": "JMA intensity 6 Lower (instrumental reading 5.5)",
+      "url": "https://www.jma.go.jp/jma/kishou/books/saigaiji/saigaiji_201101/saigaiji_201101_01.pdf#page=25"
+    },
+    {
+      "id": "GPS-2011",
+      "kind": "recorded",
+      "indicator": "offshore_tsunami_lower_bound_m",
+      "source": "内閣府・政府取りまとめ（GPS津波観測）",
+      "source_en": "Cabinet Office compilation of GPS tsunami observations",
+      "station": "気仙沼広田湾沖",
+      "station_en": "Offshore of Kesennuma and Hirota Bay",
+      "time": "2011-03-11T15:15:00+09:00",
+      "measurement": 5.63,
+      "value": "最大波5.63 m以上（沖合観測の下限）",
+      "value_en": "Maximum offshore wave at least 5.63 m (observed lower bound)",
+      "url": "https://www.bousai.go.jp/2011daishinsai/pdf/torimatome20230309.pdf#page=5"
+    },
+    {
+      "id": "GSI-2011",
+      "kind": "mapped",
+      "indicator": "documented_inundation",
+      "source": "国土地理院",
+      "source_en": "Geospatial Information Authority of Japan",
+      "station": "気仙沼沿岸の一部",
+      "station_en": "Part of the Kesennuma coastline",
+      "time": null,
+      "value": "空中写真・衛星画像の判読による津波浸水範囲",
+      "value_en": "Tsunami inundation interpreted from aerial and satellite imagery",
+      "url": "https://service.gsi.go.jp/geolib/app/item/?id=111",
+      "map_url": "https://maps.gsi.go.jp/#14/38.904/141.610/&base=std&ls=std%7C20110311_tohoku_shinsui&disp=11"
+    }
+  ]
+}

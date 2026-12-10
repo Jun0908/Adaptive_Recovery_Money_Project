@@ -10,6 +10,7 @@ from .labels import SOURCE_LABELS_EN, add_feature_label
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "data" / "sample"
+LOCAL_MAP = ROOT / "data" / "local" / "kesennuma.geojson"
 ITEMS = {
     "water": ("水", "L"),
     "food": ("食料", "食"),
@@ -66,8 +67,12 @@ class Dataset:
 def load_dataset(path=None):
     with (SAMPLE / "stock.csv").open(encoding="utf-8", newline="") as handle:
         stock = {(row["district_id"], row["item"]): row for row in csv.DictReader(handle)}
-    selected = os.getenv("LOGISTICS_MAP") if path is None else path
-    if selected:
+    selected = path
+    if selected is None:
+        selected = os.getenv("LOGISTICS_MAP")
+        if selected is None and LOCAL_MAP.is_file():
+            selected = LOCAL_MAP
+    if selected and selected != "sample":
         try:
             geo = json.loads(Path(selected).read_text(encoding="utf-8"))
             return Dataset(geo, stock)
