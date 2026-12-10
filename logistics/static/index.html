@@ -26,24 +26,47 @@
   </header>
   <main>
     <header class="replay-heading">
-      <div><h1 data-label="lead">世界からの支援で、唐桑に水を届ける。</h1><p class="demo-intro" data-label="demoIntro">道路と在庫から届け方を決め、財団ごとの資金と住民の受領をひも付けます。</p></div>
+      <div><h1 data-label="lead">物流が止まる前に、水と資金を届ける</h1><p class="demo-intro" data-label="demoIntro">物流停止の予測をもとに準備資金を先払いし、水を事前配置します。使わなかった予備枠は財団へ戻ります。</p></div>
       <span class="mode" data-label="supplyMode">物資配送シナリオ · 模擬</span>
     </header>
     <section id="supply-story" class="panel story" aria-labelledby="supply-caption">
-      <div class="story-line"><div><p class="supply-place" data-label="supplyPlace">気仙沼市 ／ 唐桑地区</p><h2 id="supply-caption" aria-live="polite"></h2></div>
+      <div class="story-line"><h2 id="supply-caption" aria-live="polite"></h2>
         <button id="supply-play" type="button"></button></div>
-      <svg id="supply-map" role="img" aria-labelledby="supply-map-title"></svg>
-      <div class="supply-key"><span data-label="supplyFunding"></span><span data-label="supplyWater"></span></div>
+      <svg id="supply-map" viewBox="0 0 960 328" role="img" aria-labelledby="supply-map-title" aria-describedby="supply-map-description">
+        <title id="supply-map-title"></title>
+        <desc id="supply-map-description"></desc>
+        <image id="supply-map-background" href="/karakuwa-roads.webp" width="960" height="328" preserveAspectRatio="xMidYMid slice"></image>
+        <g id="supply-diagram"></g>
+      </svg>
+      <div class="supply-key" id="supply-flow-key"><span data-label="supplyFunding"></span><span data-label="supplyWater"></span><span data-label="supplyReturn">財団への返還</span></div>
+      <div class="supply-key supply-assessment-key" id="supply-assessment-key" hidden><span data-label="supplyMainRoad">幹線の配送経路</span><span data-label="supplyDecisionInput">判断に使った情報</span></div>
+      <dl id="supply-decision" class="supply-decision" hidden></dl>
       <div class="supply-readout">
-        <div><span data-label="waterNeed">必要な水</span><strong>50 L</strong></div>
+        <div><span data-label="waterNeed">水の不足見込み</span><strong>50 L</strong></div>
         <div><span data-label="waterHub">拠点に到着（累計）</span><strong id="water-hub"></strong></div>
         <div><span data-label="waterHomes">住民に引渡し（累計）</span><strong id="water-homes"></strong></div>
       </div>
+      <div class="supply-readout supply-money-readout" id="supply-money-readout" hidden>
+        <div><span data-label="supplyReserved">確保額</span><strong id="supply-reserved"></strong></div>
+        <div><span data-label="supplyAdvanced">先払い</span><strong id="supply-advanced"></strong></div>
+        <div><span data-label="supplyRefunded">返還</span><strong id="supply-refunded"></strong></div>
+      </div>
       <div class="supply-controls"><div id="supply-steps" role="group" aria-labelledby="supply-caption"></div>
         <div class="supply-arrows"><button type="button" id="supply-back">←</button><button type="button" id="supply-next">→</button></div></div>
+      <section id="supply-records" class="supply-records" aria-labelledby="supply-records-title" hidden></section>
+      <p id="supply-agent-link" class="supply-detail" hidden><a href="#delivery-agent" data-label="agentEvidence">実行したAgentの判断を見る ↘</a></p>
       <details class="supply-detail"><summary data-label="supplyBasis">この場面の根拠・前提</summary><p id="supply-note"></p></details>
-      <div class="flow-map-credit"><a href="/logistics.html?scenario=compound&amp;district=peninsula" data-label="areaMap">地図で根拠を見る ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
-      <div id="demo-next" class="demo-next" hidden><a href="/relief.html" data-label="showPayments">直接給付のTestnet実績を見る</a></div>
+      <div class="flow-map-credit"><span data-label="supplyPlace">宮城県気仙沼市・唐桑地区</span> · <a href="/logistics.html?scenario=compound&amp;district=peninsula" data-label="areaMap">地図で根拠を見る ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+      <div id="demo-next" class="demo-next" hidden><a href="/relief.html" data-label="showPayments">世帯への直接給付を見る</a></div>
+    </section>
+    <section id="delivery-agent" class="panel delivery-agent" aria-labelledby="delivery-heading">
+      <header>
+        <div><h2 id="delivery-heading" data-label="deliveryTitle">デモの配送案をAgentで確認</h2>
+          <p data-label="deliveryContext">地区内の道路を確認し、水50 Lを届けられる場合はXRPL Testnetで準備資金を照会します。</p></div>
+        <button id="run-delivery-agent" type="button" data-label="deliveryButton" disabled>この配送案を実行</button>
+      </header>
+      <p id="delivery-agent-status" role="status"></p>
+      <div id="delivery-result"></div>
     </section>
   </main>
 </body>

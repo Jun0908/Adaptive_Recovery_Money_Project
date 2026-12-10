@@ -5,6 +5,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -26,6 +27,7 @@ CREDENTIAL = "41524D3A4B4553454E4E554D413A4452494C4C"
 CLAIM_PREFIX = b"ARM/relief-claim/v1\x00"
 ROLES = ("city", "foundation", "household-a", "household-b", "authority", "operator")
 REGISTER = {"household-a": "peninsula", "household-b": "peninsula"}
+DONOR_BUDGETS = {"city": 200, "foundation": 50}
 
 
 class SignedClaim(BaseModel):
@@ -66,12 +68,15 @@ def score_road_reports(reports, observed_at):
     if len(unique) != len(reports) or not reports:
         return None
     for report in unique.values():
-        age = (observed - datetime.fromisoformat(report["time"])).total_seconds()
+        try:
+            age = (observed - datetime.fromisoformat(report["time"])).total_seconds()
+        except (TypeError, ValueError, KeyError):
+            return None
         if not 0 <= age <= 3600 or not report["confirmed"]:
             return None
     statuses = {}
     for report in unique.values():
-        statuses.setdefault(report["road"], set()).add(report["closed"])
+        statuses.setdefault(report.get("road_id") or report["road"], set()).add(report["closed"])
     if any(len(values) > 1 for values in statuses.values()):
         return None
     return 30 if any(report["closed"] for report in unique.values()) else 0
@@ -82,20 +87,34 @@ def damage_snapshot(dataset):
     timestamp = "2026-12-10T10:10:00+09:00"
     result, _ = simulate(dataset, find_routes(dataset.graph, dataset.warehouses),
                          ScenarioInput(scenario="compound"))
-    reports = [{"id": "R-01", "zone": "peninsula", "time": "2026-12-10T10:16:00+09:00",
-                "source": "模擬現地報告", "road": "唐桑方面の連絡道路", "confirmed": True,
-                "closed": True, "value": "唐桑方面の連絡道路は10時16分に通行止めと確認"}]
-    road_score = score_road_reports(reports, "2026-12-10T10:20:00+09:00")
+    closed = set(result["closed_road_ids"])
+    road = next((feature for feature in dataset.geo["features"]
+                 if feature["properties"].get("kind") == "road" and feature["properties"].get("id") in closed), None)
+    evaluated_at = "2026-12-10T10:20:00+09:00"
+    reports = []
+    if road:
+        prop = road["properties"]
+        road_id, name = prop["id"], prop["name"]
+        at = "2026-12-10T10:16:00+09:00"
+        reports.append({"id": "R-01", "event_id": EVENT, "zone": "peninsula", "time": at,
+                        "source": "模擬現地報告", "kind": "simulated", "road": name, "road_id": road_id,
+                        "coordinates": road["geometry"]["coordinates"][0], "confirmed": True, "closed": True,
+                        "value": f"{at} 気仙沼市・唐桑方面。道路 {road_id}（{name}）の通行止めを確認。"})
+    road_score = score_road_reports(reports, evaluated_at)
     observations = [
-        {"id": "S-01", "zone": "peninsula", "time": timestamp, "source": "模擬震度観測", "value": "6弱", "points": 40},
-        {**reports[0], "points": road_score or 0},
+        {"id": "S-01", "event_id": EVENT, "zone": "peninsula", "time": timestamp, "kind": "simulated",
+         "source": "模擬震度観測", "value": "6弱", "points": 40},
     ]
+    observations.extend({**report, "points": road_score or 0} for report in reports)
     district = next(item for item in result["districts"] if item["id"] == "peninsula")
     isolated = district["scenario"] is None
-    observations.append({"id": "G-01", "zone": "peninsula", "time": timestamp, "source": "配送シミュレーション",
+    observations.append({"id": "G-01", "event_id": EVENT, "zone": "peninsula", "time": timestamp,
+                         "kind": "modelled", "source": "NetworkX 配送シミュレーション",
+                         "scenario": result["scenario"], "closed_road_ids": sorted(closed),
                          "value": "到達不能" if isolated else "到達可能", "points": 30 if isolated else 0})
     return {"id": EVENT, "zone": "peninsula", "rule": "2026-demo-1", "simulated": True,
             "isolated": isolated, "review_required": road_score is None,
+            "evaluated_at": evaluated_at, "road_reports": reports, "dataset_mode": dataset.geo["mode"],
             "score": sum(item["points"] for item in observations),
             "observations": observations}
 
@@ -112,10 +131,10 @@ def historical_snapshot():
 
 
 def replay_oracle(drill, evidence):
-    road, route = drill["observations"][1:]
+    *roads, route = drill["observations"][1:]
     return {**drill, "rule": "observed-2011-routing-replay-1", "profile": "historical_replay",
             "score": evidence["score"] + route["points"],
-            "observations": [*evidence["observations"], {**road, "points": 0}, route]}
+            "observations": [*evidence["observations"], *[{**road, "points": 0} for road in roads], route]}
 
 
 def allocations(oracle):
@@ -128,7 +147,13 @@ def allocations(oracle):
     if oracle["isolated"] and oracle["score"] >= 70:
         base.insert(1, {"id": "foundation-a", "donor": "foundation", "household": "household-a",
                         "amount": 50, "rule": "isolated-top-up"})
-    return [row for row in base if REGISTER.get(row["household"]) == oracle["zone"]]
+    return [{**row, "funding_key": f"{oracle['id']}/{row['household']}/{row['donor']}/{row['rule']}"}
+            for row in base if REGISTER.get(row["household"]) == oracle["zone"]]
+
+
+def donor_totals(rows):
+    return {role: sum(row["amount"] for row in rows if row["donor"] == role)
+            for role in dict.fromkeys(row["donor"] for row in rows)}
 
 
 class Relief:
@@ -136,6 +161,7 @@ class Relief:
         self.historical = historical_snapshot()
         self.lock = threading.RLock()
         self.admin = os.getenv("RELIEF_ADMIN_TOKEN")
+        self.draft = None
         config_path = os.getenv("RELIEF_CONFIG")
         self.net = Testnet(json.loads(Path(config_path).read_text(encoding="utf-8"))) if config_path else None
         default_file = "relief-live.json" if self.net else "relief-practice.json"
@@ -152,7 +178,9 @@ class Relief:
             # Completed grants from before oracle versioning used the bundled drill inputs.
             self.oracle = damage_snapshot(load_dataset(""))
         else:
-            self.oracle = replay_oracle(damage_snapshot(dataset), self.historical)
+            drill = damage_snapshot(dataset)
+            self.oracle = (drill if os.getenv("RELIEF_ORACLE_PROFILE") == "synthetic_drill" else
+                           replay_oracle(drill, self.historical))
         self.practice_wallet = None
         if not self.net:
             self.practice_wallet = Wallet.from_seed(self.state["practice_seed"]) if "practice_seed" in self.state else Wallet.create()
@@ -225,12 +253,16 @@ class Relief:
         if REGISTER.get(household) != self.oracle["zone"]:
             return False
         wallet = self.net.wallets[household]
+        if sum(self.net.account(role) == wallet.classic_address for role in REGISTER) != 1:
+            return False
         if issue and household not in self.state["id_check"]:
             challenge = f"{EVENT}/{household}/{uuid4().hex}".encode()
             signature = bytes.fromhex(keypairs.sign(challenge, wallet.private_key))
-            if not keypairs.is_valid_message(challenge, signature, wallet.public_key):
+            if (keypairs.derive_classic_address(wallet.public_key) != wallet.classic_address or
+                    not keypairs.is_valid_message(challenge, signature, wallet.public_key)):
                 raise LedgerError("Wallet ownership proof failed")
-            self.state["id_check"][household] = {"zone": "peninsula", "wallet": wallet.classic_address}
+            self.state["id_check"][household] = {"zone": self.oracle["zone"], "wallet": wallet.classic_address,
+                                                 "wallet_proof_sha256": sha256(challenge + signature).hexdigest()}
             self.save()
         node = self.credential(household)
         if not node and issue:
@@ -242,7 +274,9 @@ class Relief:
             return False
         if node and "issue-" + household in self.state["journal"]:
             self.transact("issue-" + household, "authority", {})
-        if not node or node.get("Expiration", 0) <= self.now() - RIPPLE_EPOCH:
+        if (not node or node.get("Subject") != wallet.classic_address
+                or node.get("Issuer") != self.net.account("authority") or node.get("CredentialType") != CREDENTIAL
+                or node.get("Expiration", 0) <= self.now() - RIPPLE_EPOCH):
             return False
         if "accept-" + household in self.state["journal"]:
             self.transact("accept-" + household, household, {})
@@ -255,30 +289,50 @@ class Relief:
         if record.get("wallet") != wallet.classic_address:
             return False
         evidence = {"credential_id": node["index"], "credential_hash": node["PreviousTxnID"],
-                    "credential_ledger": node["PreviousTxnLgrSeq"]}
+                    "credential_ledger": node["PreviousTxnLgrSeq"],
+                    "credential_expires_at": node["Expiration"] + RIPPLE_EPOCH}
         if any(record.get(key) != value for key, value in evidence.items()):
             record.update(evidence)
             self.save()
         return True
 
-    def allocate(self, expiry_seconds):
+    def preview(self, rows, expiry_seconds=150):
+        now = self.now()
+        return [{**row, "expires_at": now + (expiry_seconds if row["id"] == "city-b" else 3600)}
+                for row in rows]
+
+    def allocate(self, expiry_seconds, plan_id=None, *, require_preview=False):
         with self.lock:
             if not self.state["grants"]:
                 if self.oracle["review_required"]:
                     raise LedgerError("Oracle observations require review")
+                rows = allocations(self.oracle)
+                if not rows:
+                    raise HTTPException(409, "No households qualify for the current oracle")
+                if require_preview:
+                    if not self.draft or self.draft["id"] != plan_id:
+                        raise HTTPException(409, "Review a current transaction plan before approving")
+                    preview = self.draft["rows"]
+                    if min(row["expires_at"] for row in preview) <= self.now() + 15:
+                        raise HTTPException(409, "The reviewed plan expired. Request an updated plan.")
+                    if [{key: row[key] for key in rows[0]} for row in preview] != rows:
+                        raise HTTPException(409, "The current donor rules differ from the reviewed plan")
+                else:
+                    preview = self.preview(rows, expiry_seconds)
                 if self.net:
                     issuer = self.net.rpc("account_info", account=self.net.issuer, ledger_index="validated")
                     if not issuer["account_flags"].get("allowTrustLineLocking"):
                         raise LedgerError("The issuer has not enabled token escrow")
-                    for role, required in (("city", 200), ("foundation", 50)):
-                        if self.net.balance(role) < required:
+                    for role, required in donor_totals(rows).items():
+                        if required > DONOR_BUDGETS[role] or self.net.balance(role) < required:
                             raise LedgerError(f"{role} needs {required} {self.net.asset} and a funded Trust Line")
-                now = self.now()
+                    for household in {row["household"] for row in rows}:
+                        if not self.net.line(household):
+                            raise LedgerError(f"{household} needs a Trust Line for {self.net.asset}")
                 self.state["oracle"] = self.oracle
-                for row in allocations(self.oracle):
+                for row in preview:
                     condition, proof = escrow_proof()
-                    grant = {**row, "expires_at": now + (expiry_seconds if row["id"] == "city-b" else 3600),
-                             "condition": condition, "fulfillment": proof, "status": "planned"}
+                    grant = {**row, "condition": condition, "fulfillment": proof, "status": "planned"}
                     self.state["grants"][row["id"]] = grant
                 self.save()
             self.advance_allocation()
@@ -431,11 +485,11 @@ def relief_router(service):
         return service.public()
 
     @router.post("/allocate")
-    def allocate(request: Request, expires_in: int = 150):
+    def allocate(request: Request, expires_in: int = 150, plan_id: str | None = None):
         service.check_admin(request)
         if not 30 <= expires_in <= 3600:
             raise HTTPException(422, "Expiration must be 30–3600 seconds")
-        return guard(service.allocate, expires_in)
+        return guard(lambda: service.allocate(expires_in, plan_id, require_preview=service.net is not None))
 
     @router.post("/ticket")
     def ticket(request: Request):

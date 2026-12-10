@@ -13,6 +13,8 @@ const labels = {
   paid: ["給付済み", "Paid"], trustLine: ["Trust Lineあり", "Trust Line found"],
   noTrustLine: ["Trust Line未設定", "Trust Line missing"],
   docsUsed: ["公式XRPL資料をAIの説明に使用", "Official XRPL documentation included in the AI analysis"],
+  fundingShort: ["必要残高に達していません", "Below the required balance"],
+  oracleEvidence: ["オラクルの原文と採点内訳", "Oracle evidence and score breakdown"],
   readOnly: ["公開デモは閲覧専用です。管理者操作には給付APIへ接続した環境を使用します。",
     "The public demo is read-only. Operator actions require a server connected to the relief API."],
   allocationHeading: ["給付案の確認と承認", "Review and approve allocations"],
@@ -34,7 +36,8 @@ function paint() {
   $("operator-read-only").hidden = !view?.read_only;
   $("agent-plan").disabled = !ready;
   $("relay-file").disabled = !ready;
-  $("allocate").disabled = !ready || !draft || view.rows.length > 0;
+  $("allocate").disabled = !ready || !draft || !draft.proposals.length || view.rows.length > 0 ||
+    (view.mode === "testnet" && !draft.plan_id);
   $("ticket").disabled = true;
   if (claimReceipt) {
     const { claim_id, mode, status, settlements } = claimReceipt;
@@ -56,17 +59,38 @@ function paint() {
   if (draft) {
     const info = [];
     if (draft.tools.length) info.push(text("p", draft.tools.join(", ")));
+    for (const skill of draft.skills ?? []) {
+      const link = text("a", skill.name);
+      link.href = skill.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const reference = text("p", "");
+      reference.append(link);
+      info.push(reference);
+    }
     if (draft.documentation_used) info.push(text("p", t("docsUsed")));
     if (draft.analysis) {
       info.push(text("p", draft.analysis[currentLanguage() === "en" ? "summary_en" : "summary_ja"]));
       info.push(text("p", [draft.analysis.report_id, draft.analysis.location ?? draft.analysis.road,
         draft.analysis.observed_at].join(" · ")));
+      if (draft.analysis.road_extraction) {
+        info.push(text("p", `${draft.analysis.road_extraction.road_id} · ${draft.analysis.road_extraction.observed_at}`));
+      }
     }
     if (draft.issues.length) info.push(text("p", draft.issues.join(", ")));
     for (const [donorId, check] of Object.entries(draft.preflight)) {
       info.push(text("p", `${t(donorId)} · ${check.error || t(check.trust_line ? "trustLine" : "noTrustLine")} · ${check.balance ?? "—"} ${view.asset}`));
+      if (check.sufficient === false) info.push(text("p", `${t(donorId)} · ${t("fundingShort")} · ${check.required} ${view.asset}`));
     }
-    info.push(text("pre", JSON.stringify(draft.proposals.map(row => row.draft), null, 2)));
+    if (draft.evidence) {
+      const detail = document.createElement("details");
+      detail.append(text("summary", t("oracleEvidence")),
+        text("pre", JSON.stringify(draft.evidence, null, 2)));
+      info.push(detail);
+    }
+    info.push(text("pre", JSON.stringify(draft.proposals.map(row => ({
+      ...row.draft, deadline: new Date(row.expires_at * 1000).toISOString(), evidence: row.evidence_ids,
+    })), null, 2)));
     $("agent-output").replaceChildren(...info);
   }
   const household = view.rows.filter(row => row.household === "household-a");
@@ -107,7 +131,8 @@ async function action(job) {
 }
 
 $("agent-plan").onclick = () => action(async () => { draft = await api("/agent"); });
-$("allocate").onclick = () => action(() => api("/allocate").then(() => ""));
+$("allocate").onclick = () => action(() =>
+  api(draft.plan_id ? "/allocate?plan_id=" + encodeURIComponent(draft.plan_id) : "/allocate").then(() => ""));
 $("ticket").onclick = () => action(async () => {
   const claim = await api("/ticket");
   const link = document.createElement("a");
