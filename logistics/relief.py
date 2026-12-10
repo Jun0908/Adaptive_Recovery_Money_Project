@@ -232,6 +232,8 @@ class Relief:
                     for grant in self.state["grants"].values()]
             count = lambda states: sum(row["amount"] for row in rows if row["status"] in states)
             return {"mode": "testnet" if self.net else "practice", "asset": self.net.asset if self.net else "Simulated RLUSD",
+                    "road_purchase_enabled": bool(self.net and os.getenv("ROAD_REPORT_URL")
+                                                  and {"research", "road-report"} <= self.net.wallets.keys()),
                     "oracle": self.oracle, "historical_oracle": self.historical,
                     "rows": rows, "policy": allocations(self.oracle),
                     "households": [{"id": role, "zone": zone,
@@ -270,18 +272,18 @@ class Relief:
             raise LedgerError(receipt["result"])
         return receipt
 
-    def credential(self, household):
+    def credential(self, household, ledger_index="validated"):
         key = {"subject": self.net.account(household), "issuer": self.net.account("authority"),
                "credential_type": CREDENTIAL}
         try:
-            result = self.net.rpc("ledger_entry", credential=key, ledger_index="validated")
+            result = self.net.rpc("ledger_entry", credential=key, ledger_index=ledger_index)
         except LedgerError as error:
             if str(error) in {"entryNotFound", "objectNotFound"}:
                 return None
             raise
         return result["node"]
 
-    def id_check(self, household, issue=False):
+    def id_check(self, household, issue=False, generation="", lifetime=86400):
         # The synthetic register binds a household and zone to a signing account.
         if REGISTER.get(household) != self.oracle["zone"]:
             return False
@@ -299,23 +301,23 @@ class Relief:
             self.save()
         node = self.credential(household)
         if not node and issue:
-            self.transact("issue-" + household, "authority", {
+            self.transact("issue-" + household + generation, "authority", {
                 "TransactionType": "CredentialCreate", "Subject": wallet.classic_address,
                 "CredentialType": CREDENTIAL,
-                "Expiration": self.now() - RIPPLE_EPOCH + 86400,
+                "Expiration": self.now() - RIPPLE_EPOCH + lifetime,
             })
             return False
-        if node and "issue-" + household in self.state["journal"]:
-            self.transact("issue-" + household, "authority", {})
+        if node and "issue-" + household + generation in self.state["journal"]:
+            self.transact("issue-" + household + generation, "authority", {})
         if (not node or node.get("Subject") != wallet.classic_address
                 or node.get("Issuer") != self.net.account("authority") or node.get("CredentialType") != CREDENTIAL
                 or node.get("Expiration", 0) <= self.now() - RIPPLE_EPOCH):
             return False
-        if "accept-" + household in self.state["journal"]:
-            self.transact("accept-" + household, household, {})
+        if "accept-" + household + generation in self.state["journal"]:
+            self.transact("accept-" + household + generation, household, {})
         if not node.get("Flags", 0) & 0x00010000:
             if issue:
-                self.transact("accept-" + household, household, {"TransactionType": "CredentialAccept",
+                self.transact("accept-" + household + generation, household, {"TransactionType": "CredentialAccept",
                               "Issuer": self.net.account("authority"), "CredentialType": CREDENTIAL})
             return False
         record = self.state["id_check"].get(household, {})
@@ -328,6 +330,37 @@ class Relief:
             record.update(evidence)
             self.save()
         return True
+
+    def renew_credential(self, household, min_valid_seconds):
+        with self.lock:
+            if not self.net:
+                raise HTTPException(409, "Credential renewal requires Testnet")
+            if household not in REGISTER or REGISTER[household] != self.oracle["zone"]:
+                raise HTTPException(404, "The household is outside the registered district")
+            renewals = self.state.setdefault("credential_renewals", {})
+            pending = renewals.get(household)
+            if not pending:
+                if self.id_check(household):
+                    record = self.state["id_check"][household]
+                    if record["credential_expires_at"] - self.now() >= min_valid_seconds:
+                        return {"status": "valid", **record}
+                node = self.credential(household)
+                pending = renewals[household] = {"generation": "-" + uuid4().hex, "delete": bool(node)}
+                self.save()
+            generation = pending["generation"]
+            if pending["delete"]:
+                if not self.transact("delete-" + household + generation, "authority", {
+                    "TransactionType": "CredentialDelete",
+                    "Subject": self.net.account(household), "CredentialType": CREDENTIAL,
+                }):
+                    return {"status": "pending"}
+                pending["delete"] = False
+                self.save()
+            if not self.id_check(household, issue=True, generation=generation, lifetime=7 * 86400):
+                return {"status": "pending"}
+            del renewals[household]
+            self.save()
+            return {"status": "valid", **self.state["id_check"][household]}
 
     def preview(self, rows, expiry_seconds=150):
         now = self.now()
@@ -376,6 +409,8 @@ class Relief:
             if grant["status"] != "planned":
                 continue
             if self.net:
+                if grant["household"] in self.state.get("credential_renewals", {}):
+                    continue
                 if not self.id_check(grant["household"], issue=True):
                     continue
                 receipt = self.transact("create-" + grant["id"], grant["donor"], {
@@ -528,6 +563,13 @@ def relief_router(service):
     def ticket(request: Request):
         service.check_admin(request)
         return guard(service.ticket)
+
+    @router.post("/credential/{household}/renew")
+    def renew(household: str, request: Request, min_valid_seconds: int = 43200):
+        service.check_admin(request)
+        if not 0 <= min_valid_seconds <= 86400:
+            raise HTTPException(422, "Choose a minimum validity between 0 and 86400 seconds")
+        return guard(service.renew_credential, household, min_valid_seconds)
 
     @router.post("/agent")
     def agent(request: Request):

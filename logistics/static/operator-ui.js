@@ -6,6 +6,13 @@ const labels = {
   operations: ["管理者操作 · AI / BlueTruth", "Operator controls · AI / BlueTruth"],
   token: ["管理者トークン", "Operator token"], draft: ["根拠と取引案を確認", "Review evidence and transaction drafts"],
   approve: ["配分を承認", "Approve allocations"], ticket: ["BlueTruth用の署名済み請求を保存", "Download signed BlueTruth claim"],
+  renewCredential: ["世帯AのCredentialを確認・更新", "Check or renew Household A credential"],
+  credentialPending: ["更新取引の確定待ちです。再度押すと同じ処理を確認します。", "Credential renewal is pending. Select again to check the same renewal."],
+  credentialValid: ["世帯AのCredentialを確定済み台帳で確認しました。", "Household A credential confirmed on the validated ledger."],
+  purchaseRoad: ["Agentで道路報告を取得", "Ask the agent to obtain road evidence"],
+  purchaseHold: ["道路報告は要確認", "Road report requires review"],
+  purchaseUnsupported: ["t54 TestnetがRLUSDでの決済を受け付けませんでした。", "t54 Testnet declined settlement in RLUSD."],
+  purchaseComplete: ["署名付き道路報告を検証済み", "Signed road report verified"],
   relay: ["署名済み請求の手動中継", "Manually relay a signed claim"],
   city: ["市", "City"], foundation: ["財団", "Foundation"],
   live: ["XRPL Testnet", "XRPL Testnet"], practice: ["練習モード", "Practice mode"],
@@ -35,6 +42,9 @@ function paint() {
   const ready = view && !view.read_only && !busy;
   $("operator-read-only").hidden = !view?.read_only;
   $("agent-plan").disabled = !ready;
+  $("renew-credential").disabled = !ready || view?.mode !== "testnet";
+  $("purchase-road-report").hidden = !view?.road_purchase_enabled;
+  $("purchase-road-report").disabled = !ready;
   $("relay-file").disabled = !ready;
   $("allocate").disabled = !ready || !draft || !draft.proposals.length || view.rows.length > 0 ||
     (view.mode === "testnet" && !draft.plan_id);
@@ -131,6 +141,22 @@ async function action(job) {
 }
 
 $("agent-plan").onclick = () => action(async () => { draft = await api("/agent"); });
+$("renew-credential").onclick = () => action(async () => {
+  const result = await api("/credential/household-a/renew");
+  return t(result.status === "valid" ? "credentialValid" : "credentialPending");
+});
+$("purchase-road-report").onclick = () => action(async () => {
+  const result = await api("/road-report");
+  const evidence = text("pre", JSON.stringify(result, null, 2));
+  const status = result.status === "verified" ? ["purchaseComplete"] : ["purchaseHold"];
+  if (result.reason === "unsupported_payment_features") status.push("purchaseUnsupported");
+  $("road-purchase-output").replaceChildren(text("p", status.map(t).join(" · ")), evidence);
+  if (result.payment?.ledger) {
+    const link = text("a", `${result.payment.amount} RLUSD · XRPL Testnet ↗`);
+    link.href = "https://testnet.xrpl.org/transactions/" + encodeURIComponent(result.payment.hash);
+    $("road-purchase-output").prepend(link);
+  }
+});
 $("allocate").onclick = () => action(() =>
   api(draft.plan_id ? "/allocate?plan_id=" + encodeURIComponent(draft.plan_id) : "/allocate").then(() => ""));
 $("ticket").onclick = () => action(async () => {

@@ -10,6 +10,7 @@ from .data import ROOT, SCENARIOS, load_dataset
 from .delivery_agent import delivery_router
 from .labels import SCENARIOS_EN
 from .relief import Relief, relief_router, relief_worker
+from .road_purchase import road_purchase_router
 from .simulation import ScenarioInput, find_routes, simulate
 
 
@@ -26,6 +27,7 @@ def create_app(dataset=None):
     app = FastAPI(title="気仙沼 災害物流シミュレーション", version="0.1.0",
                   lifespan=lambda _: relief_worker(relief))
     app.include_router(relief_router(relief))
+    app.include_router(road_purchase_router(relief, dataset))
     app.include_router(bluetruth_router(relief))
     app.include_router(delivery_router())
 

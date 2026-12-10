@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private var deskQr by mutableStateOf<DeskQr?>(null)
     private val awaitingChallenge = AtomicReference<DeskQr?>()
     private var deskStatus by mutableStateOf("")
+    private var deskEnrollment by mutableStateOf<String?>(null)
 
     private data class Peer(val name: String, val address: String)
 
@@ -200,6 +201,12 @@ class MainActivity : ComponentActivity() {
                     active.readFrames { bytes ->
                         val deskMessage = runCatching { JSONObject(bytes.toString(Charsets.UTF_8)) }.getOrNull()
                         when (deskMessage?.optString("type")) {
+                            "bluetruth-enrollment" -> {
+                                launch(Dispatchers.Main) {
+                                    if (transport === active) deskEnrollment = deskMessage.optString("challenge").takeIf { it.length in 1..512 }
+                                }
+                                return@readFrames
+                            }
                             "bluetruth-challenge" -> {
                                 val qr = awaitingChallenge.getAndSet(null) ?: return@readFrames
                                 val proof = runCatching { deskIdentity.proof(qr, deskMessage.getString("challenge")) }.getOrNull()
@@ -247,6 +254,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun disconnect() {
+        deskEnrollment = null
         awaitingChallenge.set(null)
         val previous = transport
         transport = null
@@ -379,6 +387,32 @@ class MainActivity : ComponentActivity() {
                 Text("ログ", style = MaterialTheme.typography.titleMedium)
                 for (event in events.asReversed()) Text(event, style = MaterialTheme.typography.bodySmall)
             }
+        }
+        deskEnrollment?.let { challenge ->
+            AlertDialog(
+                onDismissRequest = { deskEnrollment = null },
+                title = { Text("唐桑配布拠点にこの端末を登録") },
+                text = { Text("世帯Aの台帳登録に使う確認コードへ署名します。") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deskEnrollment = null
+                        val active = transport
+                        if (active != null) lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    active.sendBytes(deskIdentity.enrollmentProof(challenge).toString().toByteArray())
+                                }
+                                deskStatus = "登録署名を送りました。受付画面で結果を確認してください"
+                            } catch (error: kotlinx.coroutines.CancellationException) {
+                                throw error
+                            } catch (_: Exception) {
+                                deskStatus = "登録の署名を送信できませんでした"
+                            }
+                        }
+                    }) { Text("署名する") }
+                },
+                dismissButton = { TextButton(onClick = { deskEnrollment = null }) { Text("キャンセル") } },
+            )
         }
         if (peers.isNotEmpty()) {
             AlertDialog(

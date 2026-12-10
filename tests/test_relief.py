@@ -14,6 +14,44 @@ from logistics.relief import CREDENTIAL, DONOR_BUDGETS, donor_totals
 from logistics.relief_ledger import RIPPLE_EPOCH, LedgerError
 
 
+def test_expired_credential_renewal_survives_a_validated_delete(tmp_path, monkeypatch):
+    monkeypatch.setenv("RELIEF_STATE", str(tmp_path / "renew.json"))
+    monkeypatch.delenv("RELIEF_CONFIG", raising=False)
+    service = Relief(load_dataset(""))
+    wallets = {role: Wallet.create() for role in ("household-a", "household-b", "authority")}
+    service.net = SimpleNamespace(wallets=wallets, account=lambda role: wallets[role].classic_address)
+    current = 1_800_000_000
+    monkeypatch.setattr(service, "now", lambda: current)
+    node = {"Subject": service.net.account("household-a"), "Issuer": service.net.account("authority"),
+            "CredentialType": CREDENTIAL, "Expiration": current - RIPPLE_EPOCH - 1,
+            "Flags": 0x00010000, "index": "credential", "PreviousTxnID": "old", "PreviousTxnLgrSeq": 1}
+    rows = dict(node)
+    transactions = []
+
+    def transact(name, role, fields):
+        kind = fields["TransactionType"]
+        transactions.append((name, kind))
+        if kind == "CredentialDelete":
+            rows.clear()
+        elif kind == "CredentialCreate":
+            rows.update(node, Flags=0, Expiration=fields["Expiration"])
+        else:
+            rows.update(Flags=0x00010000, PreviousTxnID="new", PreviousTxnLgrSeq=4)
+        return {"result": "tesSUCCESS"}
+
+    monkeypatch.setattr(service, "transact", transact)
+    monkeypatch.setattr(service, "credential", lambda _: rows or None)
+    assert not service.id_check("household-a")
+    assert service.renew_credential("household-a", 0)["status"] == "pending"
+    assert service.renew_credential("household-a", 0)["status"] == "pending"
+    result = service.renew_credential("household-a", 0)
+    assert result["credential_hash"] == "new"
+    assert result["credential_expires_at"] == current + 7 * 86400
+    assert service.renew_credential("household-a", 0) == result
+    assert [kind for _, kind in transactions] == ["CredentialDelete", "CredentialCreate", "CredentialAccept"]
+    assert all(name.count("-") >= 3 for name, _ in transactions)
+
+
 def test_signed_claim_and_expiry_survive_restart(tmp_path, monkeypatch):
     monkeypatch.setenv("RELIEF_STATE", str(tmp_path / "relief.json"))
     monkeypatch.delenv("RELIEF_CONFIG", raising=False)

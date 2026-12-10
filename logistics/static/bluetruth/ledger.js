@@ -5,9 +5,9 @@ export const unhex = value => Uint8Array.from(value.match(/../g), pair => parseI
 export const nonce = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 export const now = () => Math.floor(Date.now() / 1000);
 
-export function openLedger() {
+export function openLedger(name = "bluetruth-desk") {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("bluetruth-desk", 1);
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => request.result.createObjectStore("desk");
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

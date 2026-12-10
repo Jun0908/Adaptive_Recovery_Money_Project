@@ -63,12 +63,26 @@ internal class DeskIdentity {
 
     fun proof(qr: DeskQr, challenge: String): JSONObject {
         qr.validate(challenge)
+        return sign("bluetruth-proof", challenge)
+    }
+
+    fun enrollmentProof(challenge: String): JSONObject {
+        val fields = challenge.split('\n')
+        val now = System.currentTimeMillis() / 1000
+        require(fields.size == 9 && fields.take(4) == listOf("ARM/bluetruth-enrollment/v1", DESK, GRANT, DID))
+        require(tokenPattern.matches(fields[4]) && fields[5] == publicKey())
+        require(fields[6].matches(Regex("r[1-9A-HJ-NP-Za-km-z]{24,34}")) && tokenPattern.matches(fields[7]))
+        require(fields[8].toLong() in now..(now + 150))
+        return sign("bluetruth-enrollment-proof", challenge)
+    }
+
+    private fun sign(type: String, challenge: String): JSONObject {
         ensureKey()
         val der = Signature.getInstance("SHA256withECDSA").apply {
             initSign(keyStore.getKey(alias, null) as java.security.PrivateKey)
             update(challenge.toByteArray(Charsets.UTF_8))
         }.sign()
-        return JSONObject().put("type", "bluetruth-proof").put("challenge", challenge)
+        return JSONObject().put("type", type).put("challenge", challenge)
             .put("signature", rawSignature(der).toHex())
     }
 }

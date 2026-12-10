@@ -1,4 +1,4 @@
-const CACHE = "bluetruth-desk-v4";
+const CACHE = "bluetruth-desk-v7";
 const FILES = [
   "/bluetruth/", "/bluetruth/desk.js", "/bluetruth/desk.css", "/bluetruth/qrcode.mjs",
   "/bluetruth/ledger.js", "/bluetruth/serial.js",

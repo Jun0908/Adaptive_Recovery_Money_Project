@@ -39,6 +39,7 @@ const labels = {
   "S-01": ["模擬震度観測", "Synthetic shaking report"], "R-01": ["模擬通行止め報告", "Synthetic road closure report"],
   "G-01": ["配送シミュレーション", "Routing simulation"],
   credential: ["台帳の資格受諾", "Ledger credential acceptance"],
+  credentialExpiry: ["資格の有効期限", "Credential expires"],
   syntheticId: ["合成ID", "Synthetic ID"], trustLine: ["Trust Lineあり", "Trust Line found"],
   noTrustLine: ["Trust Line未設定", "Trust Line missing"],
   historicalData: ["2011年の実データ", "Historical evidence from 2011"],
@@ -49,7 +50,7 @@ const labels = {
   syntheticPayout: ["この給付デモの判定には模擬観測を使用", "This payout drill used simulated observations"],
   operatorLink: ["管理者用", "Operator controls"],
   sourceMap: ["国土地理院の浸水地図を開く", "Open the GSI inundation map"],
-  verifiedReceipts: ["この判定で確定したTestnet取引6件（JSON）", "Validated Testnet receipts for this decision (JSON)"],
+  verifiedReceipts: ["同じ判定の過去のTestnet取引6件（JSON）", "Archived Testnet receipts for the same decision (JSON)"],
 };
 const t = name => translation(labels, name);
 let view;
@@ -117,7 +118,15 @@ function paint() {
   }
   $("credentials").replaceChildren(...(view.households ?? []).map(row => {
     const line = text("p", `${t(row.id)} · ${t("syntheticId")}`);
-    if (row.credential_hash) line.append(" · ", transaction(row.credential_hash, t("credential")));
+    if (row.credential_hash) {
+      line.append(" · ", transaction(row.credential_hash, t("credential")));
+      if (row.credential_expires_at) {
+        const expiry = new Intl.DateTimeFormat(currentLanguage(), {
+          dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tokyo",
+        }).format(new Date(row.credential_expires_at * 1000));
+        line.append(" · ", `${t("credentialExpiry")} ${expiry} JST`);
+      }
+    }
     return line;
   }));
   $("totals").replaceChildren(...Object.entries(view.summary).map(([key, value]) => {

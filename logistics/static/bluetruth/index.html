@@ -35,9 +35,17 @@
       <div class="desk-controls">
         <p class="station" data-label="station">気仙沼市 · 唐桑配布拠点</p>
         <h2 id="desk-title" data-label="title">受付端末を接続</h2>
-        <p data-label="guide">ペアリング済みのAndroidで受付QRを読み取り、接続待ちにします。</p>
+        <p id="phone-guide" data-label="guide">ペアリング済みのAndroidで受付QRを読み取り、接続待ちにします。</p>
         <button id="connect" type="button"></button>
         <p id="connection" role="status"></p>
+        <div id="recording-controls" hidden>
+          <p class="recording-label" data-label="recordingMode">録画用デモ · 模擬スマホ</p>
+          <div class="desk-buttons">
+            <button id="recording-network" type="button"></button>
+            <button id="recording-claim" type="button"></button>
+          </div>
+          <p id="recording-status" role="status" hidden></p>
+        </div>
       </div>
     </section>
     <section class="panel desk-state" aria-labelledby="readiness">
@@ -47,6 +55,7 @@
         <div><dt data-label="handover">物資の引き渡し</dt><dd id="handover-state" role="status"></dd></div>
       </dl>
       <p id="public-evidence" hidden><a href="https://testnet.xrpl.org/transactions/DC4B6913F960B58DE29DE1F1441E499711B185BBA03BA5530B352604D21C0A8D" data-label="publicEvidence">検証済みの受領記録を開く ↗</a></p>
+      <p id="credential-evidence" hidden><a target="_blank" rel="noopener"></a></p>
     </section>
     <section class="panel desk-state" id="collection" hidden>
       <h2 data-label="household">世帯A · 水1箱</h2>

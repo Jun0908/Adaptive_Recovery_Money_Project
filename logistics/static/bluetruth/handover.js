@@ -28,20 +28,25 @@ export const handoverLabels = {
   admin: ["管理者トークン（Testnet）", "Operator token (Testnet)"],
   register: ["台帳を登録する", "Register desk"],
   registering: ["台帳を登録中", "Registering desk"],
+  signEnrollment: ["Androidで端末登録の署名を承認してください。", "Approve the desk registration on Android."],
+  confirmedLedger: ["受給資格の照合時点 · 台帳", "Eligibility checked at ledger"],
   registerFailed: ["登録できません。公開鍵、管理者トークン、サーバー接続を確認してください。", "Registration failed. Check the public key, operator token and server connection."],
   recovery: ["登録済みの拠点です。台帳を復元するまで受付できません。", "This desk has already been registered. Restore its ledger to reopen."],
   publicPreview: ["閲覧専用", "Read-only preview"],
 };
 
-export function createHandover({ get, label, qr, readOnly }) {
+export function createHandover({ get, label, qr, readOnly, send, online = () => navigator.onLine,
+                                 ledgerName = "bluetruth-desk" }) {
   let db, permit, entry, approval, challenge;
+  let manifest, registrationReply;
   let error = "", setupState = "", syncState = "";
   let enrolling = false, writing = false, syncing = false;
   let retryTimer;
-  const changes = new BroadcastChannel("bluetruth-ledger");
+  const changes = new BroadcastChannel(ledgerName);
 
   const key = () => ["handover", permit.grant, permit.did];
-  const fresh = () => permit && permit.expires_at >= now() && !error;
+  const fresh = () => permit && permit.expires_at >= now() && !error
+    && (permit.mode !== "testnet" || permit.credential_id);
 
   function paint() {
     if (approval && now() >= approval.expires) approval = undefined;
@@ -54,21 +59,29 @@ export function createHandover({ get, label, qr, readOnly }) {
     get("complete").hidden = !entry || Boolean(entry.completed_at);
     get("start").disabled = get("complete").disabled = writing || Boolean(error);
     get("sync").hidden = !entry?.completed_at || Boolean(entry.result);
-    get("sync").disabled = syncing || !navigator.onLine;
+    get("sync").disabled = syncing || !online();
     const status = entry?.result?.status || syncState || (entry?.completed_at ? "queued" : "");
     get("sync-state").textContent = status ? label(status) : permit?.mode === "practice" ? label("practiceMode") : "";
     const hash = entry?.result?.hash;
     get("xrpl").hidden = !hash;
     if (hash) get("xrpl").href = "https://testnet.xrpl.org/transactions/" + hash;
-    get("setup").hidden = readOnly || Boolean(permit);
-    get("enroll-submit").disabled = !db || enrolling || !navigator.onLine;
+    get("setup").hidden = readOnly || Boolean(fresh());
+    const credential = get("credential-evidence");
+    credential.hidden = !permit?.credential_ledger;
+    if (!credential.hidden) {
+      const link = credential.querySelector("a");
+      link.textContent = `${label("confirmedLedger")} #${permit.credential_ledger} ↗`;
+      link.href = "https://testnet.xrpl.org/transactions/" + permit.credential_hash;
+    }
+    get("enroll-submit").disabled = !db || enrolling || !online();
     get("setup-state").textContent = setupState ? label(setupState) : "";
   }
 
   async function refresh() {
-    if (!permit) {
-      const registration = await read(db, "registration");
-      if (registration) permit = await verifyPermit(registration, await read(db, "device"));
+    const registration = await read(db, "registration");
+    if (registration && registration.manifest !== manifest) {
+      permit = await verifyPermit(registration, await read(db, "device"));
+      manifest = registration.manifest;
     }
     if (permit) entry = await read(db, key());
     if (entry) approval = undefined;
@@ -83,24 +96,51 @@ export function createHandover({ get, label, qr, readOnly }) {
 
   async function enroll(event) {
     event.preventDefault();
-    if (enrolling || permit) return;
+    if (!online() || enrolling || fresh()) return;
     enrolling = true;
     setupState = "registering";
     paint();
     try {
       const device = await update(db, "device", current => current || nonce());
-      const response = await fetch("/api/bluetruth/enroll", {
+      const options = {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Relief-Admin": get("admin").value.trim() },
-        body: JSON.stringify({ device, public_key: get("phone-key").value.trim().toLowerCase() }),
-      });
+      };
+      const payload = { device, public_key: get("phone-key").value.trim().toLowerCase() };
+      const start = await fetch("/api/bluetruth/enrollment-challenge", { ...options, body: JSON.stringify(payload) });
+      if (start.status === 409) {
+        setupState = "recovery";
+        return;
+      }
+      if (!start.ok) throw new Error("Could not start registration");
+      const { mode, challenge } = await start.json();
+      if (mode === "testnet") {
+        setupState = "signEnrollment";
+        paint();
+        const reply = new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error("Registration timed out")), 90_000);
+          registrationReply = (message) => {
+            clearTimeout(timer);
+            message?.challenge === challenge ? resolve(message.signature) : reject(new Error("Registration interrupted"));
+          };
+        });
+        try {
+          [payload.proof] = await Promise.all([reply, send({ type: "bluetruth-enrollment", challenge })]);
+        } finally {
+          registrationReply?.();
+          registrationReply = undefined;
+        }
+      }
+      const response = await fetch("/api/bluetruth/enroll", { ...options, body: JSON.stringify(payload) });
       if (!response.ok) {
         setupState = response.status === 409 ? "recovery" : "registerFailed";
         return;
       }
       const registration = await response.json();
       await verifyPermit(registration, device);
-      await update(db, "registration", current => current || registration);
+      if (permit) await update(db, key(), current =>
+        current && !current.token ? { ...current, token: permit.token } : current);
+      await update(db, "registration", () => registration);
       changes.postMessage("updated");
       await refresh();
     } catch {
@@ -113,6 +153,10 @@ export function createHandover({ get, label, qr, readOnly }) {
   }
 
   async function receive(message, reply) {
+    if (message.type === "bluetruth-enrollment-proof") {
+      registrationReply?.(message);
+      return;
+    }
     if (message.type === "bluetruth-request") {
       approval = challenge = undefined;
       const active = qr();
@@ -156,7 +200,7 @@ export function createHandover({ get, label, qr, readOnly }) {
         const timestamp = now();
         if (complete) return existing && !existing.completed_at ? { ...existing, completed_at: Math.max(timestamp, existing.started_at) } : existing;
         if (existing || !fresh() || !accepted || timestamp >= accepted.expires) return existing;
-        return { proof: accepted.proof, started_at: timestamp };
+        return { proof: accepted.proof, started_at: timestamp, token: permit.token };
       });
       approval = undefined;
       changes.postMessage("updated");
@@ -171,7 +215,7 @@ export function createHandover({ get, label, qr, readOnly }) {
   }
 
   async function sync() {
-    if (!navigator.onLine || syncing || !entry?.completed_at || entry.result || error) return;
+    if (!online() || syncing || !entry?.completed_at || entry.result || error) return;
     clearTimeout(retryTimer);
     syncing = true;
     syncState = "syncing";
@@ -180,7 +224,7 @@ export function createHandover({ get, label, qr, readOnly }) {
       const { proof, started_at, completed_at } = entry;
       const response = await fetch("/api/bluetruth/receipt", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-BlueTruth-Desk": permit.token },
+        headers: { "Content-Type": "application/json", "X-BlueTruth-Desk": entry.token ?? permit.token },
         body: JSON.stringify({ proof, started_at, completed_at }),
         signal: AbortSignal.timeout(20000),
       });
@@ -208,7 +252,9 @@ export function createHandover({ get, label, qr, readOnly }) {
 
   return {
     paint, receive, sync,
-    disconnect() { challenge = undefined; },
+    isReady: () => Boolean(fresh()),
+    isComplete: () => Boolean(entry?.completed_at),
+    disconnect() { challenge = undefined; registrationReply?.(); },
     async init() {
       if (readOnly) return;
       get("enroll").addEventListener("submit", enroll);
@@ -216,7 +262,7 @@ export function createHandover({ get, label, qr, readOnly }) {
       get("complete").addEventListener("click", () => record(true));
       get("sync").addEventListener("click", sync);
       try {
-        db = await openLedger();
+        db = await openLedger(ledgerName);
         db.onversionchange = () => { db.close(); storageFailed(); };
         changes.onmessage = () => refresh().catch(storageFailed);
         await refresh();
