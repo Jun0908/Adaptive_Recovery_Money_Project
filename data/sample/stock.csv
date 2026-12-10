@@ -1,0 +1,13 @@
+district_id,population,item,stock,daily_demand
+west,70,water,100,70
+west,70,food,190,62
+west,70,medicine,23,8
+west,70,fuel,85,30
+port,50,water,80,55
+port,50,food,92,50
+port,50,medicine,10,5
+port,50,fuel,60,22
+peninsula,30,water,40,30
+peninsula,30,food,38,20
+peninsula,30,medicine,7,4
+peninsula,30,fuel,15,10

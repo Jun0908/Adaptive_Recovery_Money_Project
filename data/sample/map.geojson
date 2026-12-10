@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "bbox": [141.540, 38.875, 141.617, 38.932],
+  "features": [
+    {"type":"Feature","properties":{"kind":"land"},"geometry":{"type":"Polygon","coordinates":[[[141.539,38.933],[141.619,38.933],[141.619,38.878],[141.608,38.885],[141.598,38.898],[141.590,38.906],[141.580,38.904],[141.573,38.897],[141.568,38.884],[141.560,38.877],[141.539,38.874],[141.539,38.933]]]}},
+    {"type":"Feature","properties":{"kind":"district","id":"west","name":"内陸地区","node":"W"},"geometry":{"type":"Polygon","coordinates":[[[141.545,38.898],[141.560,38.895],[141.565,38.907],[141.562,38.922],[141.546,38.920],[141.545,38.898]]]}},
+    {"type":"Feature","properties":{"kind":"district","id":"port","name":"港湾地区","node":"P"},"geometry":{"type":"Polygon","coordinates":[[[141.566,38.905],[141.575,38.902],[141.584,38.910],[141.581,38.921],[141.570,38.922],[141.566,38.905]]]}},
+    {"type":"Feature","properties":{"kind":"district","id":"peninsula","name":"唐桑方面","node":"K"},"geometry":{"type":"Polygon","coordinates":[[[141.592,38.910],[141.602,38.903],[141.613,38.907],[141.614,38.920],[141.603,38.927],[141.592,38.920],[141.592,38.910]]]}},
+    {"type":"Feature","properties":{"kind":"inundation","name":"模擬浸水域"},"geometry":{"type":"Polygon","coordinates":[[[141.584,38.906],[141.600,38.904],[141.601,38.914],[141.587,38.915],[141.584,38.906]]]}},
+    {"type":"Feature","properties":{"kind":"road","id":"west-link","name":"内陸連絡線","from":"D","to":"W","minutes":6,"two_way":true},"geometry":{"type":"LineString","coordinates":[[141.550,38.909],[141.553,38.906],[141.557,38.906]]}},
+    {"type":"Feature","properties":{"kind":"road","id":"harbor-road","name":"港湾連絡道路","from":"D","to":"P","minutes":10,"two_way":true,"closure":["shake"]},"geometry":{"type":"LineString","coordinates":[[141.550,38.909],[141.559,38.909],[141.565,38.911],[141.575,38.910]]}},
+    {"type":"Feature","properties":{"kind":"road","id":"ridge-west","name":"北側迂回路（西）","from":"D","to":"N","minutes":7,"two_way":true},"geometry":{"type":"LineString","coordinates":[[141.550,38.909],[141.552,38.917],[141.559,38.921],[141.567,38.924]]}},
+    {"type":"Feature","properties":{"kind":"road","id":"ridge-east","name":"北側迂回路（東）","from":"N","to":"P","minutes":8,"two_way":true},"geometry":{"type":"LineString","coordinates":[[141.567,38.924],[141.575,38.922],[141.578,38.917],[141.575,38.910]]}},
+    {"type":"Feature","properties":{"kind":"road","id":"bay-bridge","name":"湾岸橋","from":"P","to":"K","minutes":12,"two_way":true,"bridge":true,"closure":["tsunami"]},"geometry":{"type":"LineString","coordinates":[[141.575,38.910],[141.581,38.910],[141.588,38.912],[141.596,38.911],[141.605,38.916]]}},
+    {"type":"Feature","properties":{"kind":"facility","id":"depot","name":"内陸物流倉庫","type":"warehouse","node":"D","district_id":"west"},"geometry":{"type":"Point","coordinates":[141.550,38.909]}},
+    {"type":"Feature","properties":{"kind":"facility","id":"west-shelter","name":"内陸避難所","type":"shelter","node":"W","district_id":"west","placement":true},"geometry":{"type":"Point","coordinates":[141.557,38.906]}},
+    {"type":"Feature","properties":{"kind":"facility","id":"port-shelter","name":"港湾避難所","type":"shelter","node":"P","district_id":"port","placement":true},"geometry":{"type":"Point","coordinates":[141.575,38.910]}},
+    {"type":"Feature","properties":{"kind":"facility","id":"karakuwa-shelter","name":"唐桑方面避難所","type":"shelter","node":"K","district_id":"peninsula","placement":true},"geometry":{"type":"Point","coordinates":[141.605,38.916]}},
+    {"type":"Feature","properties":{"kind":"facility","id":"karakuwa-store","name":"唐桑方面店舗","type":"store","node":"K","district_id":"peninsula"},"geometry":{"type":"Point","coordinates":[141.609,38.913]}}
+  ]
+}
