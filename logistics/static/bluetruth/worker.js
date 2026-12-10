@@ -1,9 +1,9 @@
-const CACHE = "bluetruth-desk-v3";
+const CACHE = "bluetruth-desk-v4";
 const FILES = [
   "/bluetruth/", "/bluetruth/desk.js", "/bluetruth/desk.css", "/bluetruth/qrcode.mjs",
   "/bluetruth/ledger.js", "/bluetruth/serial.js",
   "/bluetruth/handover.js",
-  "/page-language.js", "/language.js", "/style.css",
+  "/page-language.js", "/language.js", "/style.css", "/kamome-logo.png",
 ];
 
 self.addEventListener("install", event => {
