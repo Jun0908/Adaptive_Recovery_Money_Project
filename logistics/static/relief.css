@@ -157,6 +157,64 @@
 .flow-key span::before { content:""; width:1.2rem; border-top:3px solid var(--mint); }
 .flow-key span:nth-child(2)::before { border-top:3px dotted #bbbeff; }
 .flow-key span:nth-child(3)::before { border-color:var(--gold); }
+.supply-place { color:var(--mint); font-size:.78rem; margin-bottom:.25rem; }
+#supply-caption { font-size:clamp(1rem,2vw,1.5rem); }
+#supply-play { flex:none; color:var(--mint); background:#184640; border-color:#367068; }
+#supply-map { width:100%; display:block; background:#102b39; border-block:1px solid var(--line); }
+#supply-map image { opacity:.64; }
+.supply-line,.supply-signal { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.supply-line.money { stroke:#f4c77a; stroke-width:2.8; }
+.supply-line.reserved { stroke-dasharray:4 6; }
+.supply-line.water { stroke:#7498a3; stroke-width:3; }
+.supply-line.water.active { stroke:#5ce3ce; stroke-width:4; }
+.supply-signal { stroke:#c0bdf3; stroke-width:2; stroke-dasharray:2 5; }
+.supply-key { display:flex; gap:1rem; padding:.3rem 1rem; background:#101f2d; color:var(--muted); font-size:.72rem; }
+.supply-key span::before { content:""; display:inline-block; width:1.2rem; margin-right:.35rem; vertical-align:middle; border-top:2px solid var(--gold); }
+.supply-key span+span::before { border-color:var(--mint); }
+.supply-callout { fill:#202c43; stroke:#9d99c6; }
+.supply-callout-text { fill:#e8e4ff; font-size:14px; font-weight:650; }
+.supply-donor rect { fill:#182c38; stroke:#96845e; }
+.supply-donor text { fill:#fff2d6; font-size:16px; font-weight:650; }
+.supply-donor .donor-name { fill:#e3d5be; font-size:12px; }
+.supply-donor .donor-amount { fill:var(--gold); font-size:13px; }
+.supply-glyph { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.supply-donor { color:var(--gold); }
+.supply-stop { color:#daf0f1; }
+.supply-stop circle { fill:#142e3a; stroke:#91adb5; stroke-width:1.5; }
+.supply-stop.lit { color:#96f9e3; }
+.supply-stop.lit circle { fill:#12423e; stroke:var(--mint); stroke-width:2.5; }
+.supply-stop text,.road-alert { fill:#eff8fa; font-size:15px; font-weight:650; paint-order:stroke; stroke:#102536; stroke-width:5px; stroke-linejoin:round; }
+.road-alert { fill:#ffc4a6; font-size:14px; }
+.supply-parcel { color:#afffea; }
+.supply-parcel circle { fill:#114337; stroke:currentColor; }
+.supply-parcel.money { color:var(--gold); }
+.supply-parcel.money circle { fill:#342a1e; }
+.supply-parcel text { fill:currentColor; font-size:10px; font-weight:700; }
+.supply-readout { display:grid; grid-template-columns:repeat(3,1fr); background:#10232e; border-bottom:1px solid var(--line); }
+.supply-readout div { padding:.6rem 1rem; display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.2rem .6rem; }
+.supply-readout div+div { border-left:1px solid var(--line); }
+.supply-readout span { font-size:.8rem; color:var(--muted); }
+.supply-readout strong { font-size:clamp(1.1rem,2.3vw,1.7rem); font-variant-numeric:tabular-nums; }
+#water-homes { color:var(--mint); }
+.supply-controls,.supply-arrows,#supply-steps { display:flex; align-items:center; gap:.35rem; }
+.supply-controls { justify-content:space-between; padding:.7rem 1rem .3rem; }
+#supply-steps { flex-wrap:wrap; }
+#supply-steps [aria-pressed=true] { border-color:var(--mint); background:#184640; color:#b3f4e6; }
+.supply-detail { margin:.4rem 1rem .7rem; color:var(--muted); font-size:.82rem; }
+.supply-detail p { margin-top:.5rem; }
+.direct-story { padding:.85rem 1rem; margin-top:1rem; }
+.direct-story > summary { font-weight:650; }
+.direct-story .mode { display:inline-block; margin-left:.45rem; }
+.direct-story[open] > summary { margin-bottom:.8rem; }
+@media(max-width:640px) {
+  #supply-story .story-line { align-items:flex-start; }
+  #supply-caption { line-height:1.45; }
+  #supply-steps button { padding:.3rem .4rem; }
+  .supply-controls { flex-wrap:wrap; padding:.55rem .65rem; }
+  .supply-readout div { display:grid; padding:.45rem .6rem; }
+  .supply-readout span { font-size:.68rem; }
+  .direct-story { padding:.65rem; }
+}
 @media(max-width:640px) {
   .replay-heading { align-items:flex-start; flex-direction:column; gap:.4rem; }
   .step { flex:1 1 40%; }

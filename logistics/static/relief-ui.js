@@ -1,11 +1,19 @@
 import { currentLanguage, setLanguage } from "./language.js";
 import { paintFlow } from "./relief-flow.js";
 import { paintCase } from "./relief-case.js";
+import { paintSupply } from "./supply-story.js";
 
 const $ = id => document.getElementById(id);
 const labels = {
   fundLine:["給付","Payout"], signalLine:["観測・請求","Evidence / claim"], returnLine:["返還","Refund"],
-  lead: ["唐桑が孤立したら、誰に支援が届くか。", "Who gets relief when Karakuwa is cut off?"],
+  lead: ["世界からの支援で、唐桑に水を届ける。", "Getting water to Karakuwa with overseas aid"],
+  supplyMode: ["物資配送シナリオ · 模擬", "Illustrative supply scenario"],
+  supplyPlace: ["気仙沼市 ／ 唐桑地区", "Kesennuma City / Karakuwa"],
+  waterNeed: ["必要な水", "Water needed"], waterHub: ["拠点に到着（累計）", "Delivered to hub"],
+  waterHomes: ["住民に引渡し（累計）", "Received by residents"],
+  supplyBasis: ["この場面の根拠・前提", "Evidence and assumptions"],
+  supplyFunding: ["ドナー資金（RLUSD）", "Donor funds (RLUSD)"], supplyWater: ["水の配送経路", "Water delivery route"],
+  directTitle: ["住民への直接給付", "Direct household grants"],
   promise: ["市と財団が別々に資金を確保し、条件に合う世帯への着金と未使用分の返還を同じ台帳で検証できます。",
     "The city and foundation lock funds separately. Both can verify each household payout and the return of unclaimed funds on one ledger."],
   areaMap: ["唐桑方面の配送地図 ↗", "Karakuwa logistics map ↗"], zoneModel: ["枠線は模擬地区", "Modelled zone boundary"],
@@ -94,8 +102,9 @@ function paint() {
   const donor = $("donor").value || "all";
   $("donor").replaceChildren(...["all", "city", "foundation"].map(id => new Option(t(id), id)));
   $("donor").value = donor;
+  paintSupply();
   if (!view) return;
-  paintFlow(view);
+  if ($("direct-story").open) paintFlow(view);
   paintCase(view);
   $("decision-rule").textContent = t("donorRules");
   $("relief-mode").textContent = `${t(view.mode === "testnet" ? "live" : "practice")} · ${view.asset}`;
@@ -204,8 +213,12 @@ $("relay-file").onchange = event => {
   });
 };
 $("donor").onchange = paint;
+$("direct-story").addEventListener("toggle", () => {
+  if ($("direct-story").open && view) paintFlow(view);
+});
 for (const button of document.querySelectorAll("[data-lang]")) {
   button.onclick = () => { setLanguage(button.dataset.lang); paint(); };
 }
+paint();
 refresh().catch(error => { $("operator-status").textContent = error.message; });
 setInterval(() => { if (!busy) refresh().catch(() => {}); }, 5000);

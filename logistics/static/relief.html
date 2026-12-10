@@ -19,9 +19,26 @@
   </header>
   <main>
     <header class="replay-heading">
-      <div><p class="product-name">Adaptive Recovery Money</p><h1 data-label="lead">唐桑が孤立したら、誰に支援が届くか。</h1></div>
-      <span id="relief-mode" class="mode"></span>
+      <div><p class="product-name">Adaptive Recovery Money</p><h1 data-label="lead">世界からの支援で、唐桑に水を届ける。</h1></div>
+      <span class="mode" data-label="supplyMode">物資配送シナリオ · 模擬</span>
     </header>
+    <section id="supply-story" class="panel story" aria-labelledby="supply-caption">
+      <div class="story-line"><div><p class="supply-place" data-label="supplyPlace">気仙沼市 ／ 唐桑地区</p><h2 id="supply-caption" aria-live="polite"></h2></div>
+        <button id="supply-play" type="button"></button></div>
+      <svg id="supply-map" role="img" aria-labelledby="supply-map-title"></svg>
+      <div class="supply-key"><span data-label="supplyFunding"></span><span data-label="supplyWater"></span></div>
+      <div class="supply-readout">
+        <div><span data-label="waterNeed">必要な水</span><strong>50 L</strong></div>
+        <div><span data-label="waterHub">拠点に到着（累計）</span><strong id="water-hub"></strong></div>
+        <div><span data-label="waterHomes">住民に引渡し（累計）</span><strong id="water-homes"></strong></div>
+      </div>
+      <div class="supply-controls"><div id="supply-steps" role="group" aria-labelledby="supply-caption"></div>
+        <div class="supply-arrows"><button type="button" id="supply-back">←</button><button type="button" id="supply-next">→</button></div></div>
+      <details class="supply-detail"><summary data-label="supplyBasis">この場面の根拠・前提</summary><p id="supply-note"></p></details>
+      <div class="flow-map-credit"><a href="/" data-label="areaMap"></a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+    </section>
+    <details id="direct-story" class="panel direct-story">
+    <summary><span data-label="directTitle">住民への直接給付</span> <small id="relief-mode" class="mode"></small></summary>
     <section class="panel story" aria-labelledby="flow-caption">
       <div class="story-line"><div><p id="flow-context"></p><h2 id="flow-caption" aria-live="polite">給付記録を読み込み中…</h2></div><button id="flow-play" type="button" hidden></button></div>
       <div class="flow-board">
@@ -42,6 +59,7 @@
       <div class="case-nav"><h2 id="case-title" data-label="traceTitle">給付の根拠をたどる</h2><div id="case-picker" role="group" aria-labelledby="case-title"></div></div>
       <div class="case-grid" id="case-trace"></div>
     </section>
+    </details>
     <details class="panel relief-panel">
       <summary data-label="records">給付額と取引記録</summary>
       <div class="metrics relief-metrics" id="totals"></div>
