@@ -11,34 +11,21 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span><span data-label="place">気仙沼</span><span class="brand-divider">/</span><span data-label="relief">災害給付</span></span></div>
-    <div class="header-actions"><a href="/" data-label="map">配送地図</a><div class="language-switch" role="group" aria-label="Language">
-      <button type="button" data-lang="en" aria-label="English">EN</button>
-      <button type="button" data-lang="ja" aria-label="日本語">JP</button>
-    </div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><a href="/">Adaptive Recovery Money</a></div>
+    <div class="header-actions">
+      <nav class="public-nav" aria-label="プロジェクト" data-i18n-label="projectNav">
+        <a href="/" data-i18n="demo">デモ</a>
+        <a href="/logistics.html" data-i18n="logistics">物流地図</a>
+        <a href="/relief.html" data-i18n="relief" aria-current="page">災害給付</a>
+      </nav>
+      <div class="language-switch" role="group" aria-label="表示言語" data-i18n-label="language">
+        <button type="button" data-language="en" aria-label="English" lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-language="ja" aria-label="日本語" lang="ja" aria-pressed="true">JP</button>
+      </div>
+    </div>
   </header>
   <main>
-    <header class="replay-heading">
-      <div><p class="product-name">Adaptive Recovery Money</p><h1 data-label="lead">世界からの支援で、唐桑に水を届ける。</h1></div>
-      <span class="mode" data-label="supplyMode">物資配送シナリオ · 模擬</span>
-    </header>
-    <section id="supply-story" class="panel story" aria-labelledby="supply-caption">
-      <div class="story-line"><div><p class="supply-place" data-label="supplyPlace">気仙沼市 ／ 唐桑地区</p><h2 id="supply-caption" aria-live="polite"></h2></div>
-        <button id="supply-play" type="button"></button></div>
-      <svg id="supply-map" role="img" aria-labelledby="supply-map-title"></svg>
-      <div class="supply-key"><span data-label="supplyFunding"></span><span data-label="supplyWater"></span></div>
-      <div class="supply-readout">
-        <div><span data-label="waterNeed">必要な水</span><strong>50 L</strong></div>
-        <div><span data-label="waterHub">拠点に到着（累計）</span><strong id="water-hub"></strong></div>
-        <div><span data-label="waterHomes">住民に引渡し（累計）</span><strong id="water-homes"></strong></div>
-      </div>
-      <div class="supply-controls"><div id="supply-steps" role="group" aria-labelledby="supply-caption"></div>
-        <div class="supply-arrows"><button type="button" id="supply-back">←</button><button type="button" id="supply-next">→</button></div></div>
-      <details class="supply-detail"><summary data-label="supplyBasis">この場面の根拠・前提</summary><p id="supply-note"></p></details>
-      <div class="flow-map-credit"><a href="/" data-label="areaMap"></a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
-    </section>
-    <details id="direct-story" class="panel direct-story">
-    <summary><span data-label="directTitle">住民への直接給付</span> <small id="relief-mode" class="mode"></small></summary>
+    <header class="replay-heading"><h1 data-i18n="relief">災害給付</h1><span id="relief-mode" class="mode"></span></header>
     <section class="panel story" aria-labelledby="flow-caption">
       <div class="story-line"><div><p id="flow-context"></p><h2 id="flow-caption" aria-live="polite">給付記録を読み込み中…</h2></div><button id="flow-play" type="button" hidden></button></div>
       <div class="flow-board">
@@ -47,7 +34,7 @@
           <g id="flow-paths"></g><g id="flow-nodes"></g><g id="flow-markers" aria-hidden="true"></g>
         </svg>
         <div class="flow-key"><span data-label="fundLine"></span><span data-label="signalLine"></span><span data-label="returnLine"></span></div>
-        <div class="flow-map-credit"><a href="/" data-label="areaMap">唐桑方面の配送地図 ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+        <div class="flow-map-credit"><a href="/logistics.html?scenario=compound&amp;district=peninsula" data-label="areaMap">唐桑方面の配送地図 ↗</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
       </div>
       <div class="story-controls">
         <div id="flow-steps" role="group" aria-labelledby="flow-caption"></div>
@@ -59,7 +46,6 @@
       <div class="case-nav"><h2 id="case-title" data-label="traceTitle">給付の根拠をたどる</h2><div id="case-picker" role="group" aria-labelledby="case-title"></div></div>
       <div class="case-grid" id="case-trace"></div>
     </section>
-    </details>
     <details class="panel relief-panel">
       <summary data-label="records">給付額と取引記録</summary>
       <div class="metrics relief-metrics" id="totals"></div>
@@ -75,24 +61,8 @@
       <h2 id="historical-score"></h2><div id="historical-evidence"></div>
       <p id="historical-limit" data-label="historicalLimit"></p>
     </details>
-    <details class="panel relief-panel" id="continuity">
-      <summary data-label="continuity">通信断の受付と地域の供給回復</summary>
-      <p data-label="offlinePath"></p>
-      <p id="supply-scenario"></p>
-      <a href="/" data-label="openLogistics"></a>
-    </details>
-    <details class="panel relief-panel">
-      <summary data-label="operations">管理者操作 · AI / BlueTruth</summary>
-      <div id="ops" class="relief-controls">
-        <label id="auth-field" hidden><span data-label="token"></span><input id="admin-token" type="password" autocomplete="off"></label>
-        <button type="button" id="agent-plan" data-label="draft"></button>
-        <button type="button" id="allocate" data-label="approve"></button>
-        <button type="button" id="ticket" data-label="ticket"></button>
-      </div>
-      <div id="agent-output"></div>
-      <div class="relief-controls"><label for="relay-file" data-label="relay"></label><input id="relay-file" type="file" accept="application/json,.json"></div>
-    </details>
-    <p id="operator-status" role="status"></p>
+    <p id="payment-status" role="status"></p>
+    <footer class="demo-next"><a href="/operator.html" data-label="operatorLink">管理者用</a></footer>
   </main>
 </body>
 </html>

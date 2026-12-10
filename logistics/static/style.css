@@ -19,6 +19,15 @@ body { margin: 0; }
 .brand-icon { display: grid; place-items: center; width: 2rem; height: 2rem; background: #184640; color: var(--mint); border-radius: .5rem; }
 .brand-divider { color: #7e98ad; margin: 0 .6rem; }
 .header-actions { display: flex; align-items: center; gap: .5rem; }
+.brand a { color:var(--text); text-decoration:none; }
+.public-nav { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem; }
+.public-nav a { color:var(--muted); text-decoration:none; padding:.4rem .65rem; border-radius:.4rem; }
+.public-nav a:hover,.public-nav [aria-current="page"] { color:var(--mint); background:#184640; }
+@media(max-width:680px) {
+  .site-header { flex-wrap:wrap; gap:.55rem; padding:.65rem .8rem; }
+  .public-nav a { font-size:.8rem; padding:.35rem .45rem; }
+  .header-actions { flex-wrap:wrap; }
+}
 .language-switch { display: flex; border: 1px solid #3b5269; border-radius: .4rem; overflow: hidden; }
 .language-switch button { border: 0; border-radius: 0; min-height: 2.12rem; }
 .language-switch button[aria-pressed="true"] { background: #184640; color: var(--mint); }

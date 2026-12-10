@@ -3,7 +3,7 @@ import { currentLanguage } from "./language.js";
 const $ = id => document.getElementById(id);
 const tr = (ja, en) => currentLanguage() === "ja" ? ja : en;
 const states = new Map();
-let selected = "foundation-a", view, previous, supply, supplyError = false, showReference = false;
+let selected = "foundation-a", view, previous, showReference = false;
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -180,26 +180,7 @@ function render() {
     return b;
   }));
   $("case-trace").replaceChildren(evidencePanel(),...(row ? [rulePanel(row),ledgerPanel(row)] : [node("p",tr("配分保留・根拠を確認してください。","Allocation on hold pending review."))]));
-  renderSupply();
 }
-
-function renderSupply() {
-  const water = supply?.inventory.find(i=>i.item_id==="water");
-  $("supply-scenario").textContent = water ? tr(
-    `唐桑の複合災害シナリオでは3日間で水が${water.shortage} L不足する見積もりです。店舗・物流への調達資金は構想段階です。`,
-    `The three-day Karakuwa scenario models a ${water.shortage} L water shortage. Supplier and logistics financing is planned.`) :
-    supplyError ? tr("物流シナリオを取得できませんでした。","The logistics scenario is unavailable.") : "";
-}
-$("continuity").addEventListener("toggle",async ()=>{
-  if (!$("continuity").open || supply) return;
-  try {
-    const response=await fetch("/api/prediction/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scenario:"compound",days:3,closed_road_ids:[]})});
-    if (!response.ok) throw new Error();
-    supply=(await response.json()).districts.find(d=>d.id==="peninsula");
-    supplyError=!supply;
-  } catch {supplyError=true;}
-  renderSupply();
-});
 
 export function paintCase(next) {
   view=next;

@@ -1,4 +1,7 @@
 const messages = {
+  demo: ["デモ", "Demo"],
+  logistics: ["物流地図", "Logistics Map"],
+  projectNav: ["プロジェクト", "Project pages"],
   relief: ["災害給付", "Relief payments"],
   reliefDistrict: ["給付案と被害根拠を見る", "View aid proposals and evidence"],
   title: ["気仙沼 災害物流シミュレーション", "Kesennuma Disaster Logistics Simulator"],

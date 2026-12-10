@@ -206,6 +206,12 @@
 .direct-story > summary { font-weight:650; }
 .direct-story .mode { display:inline-block; margin-left:.45rem; }
 .direct-story[open] > summary { margin-bottom:.8rem; }
+.demo-intro { margin-top:.55rem; max-width:65ch; }
+.demo-next { padding:.7rem 1rem; text-align:right; }
+@media(max-width:420px) {
+  #supply-story .story-line { flex-wrap:wrap; }
+  #supply-play { white-space:normal; }
+}
 @media(max-width:640px) {
   #supply-story .story-line { align-items:flex-start; }
   #supply-caption { line-height:1.45; }

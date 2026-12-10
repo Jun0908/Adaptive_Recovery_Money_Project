@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>気仙沼 災害物流シミュレーション</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><a href="/">Adaptive Recovery Money</a></div>
+    <div class="header-actions">
+      <nav class="public-nav" aria-label="プロジェクト" data-i18n-label="projectNav">
+        <a href="/" data-i18n="demo">デモ</a>
+        <a href="/logistics.html" data-i18n="logistics" aria-current="page">物流地図</a>
+        <a href="/relief.html" data-i18n="relief">災害給付</a>
+      </nav>
+      <div class="language-switch" role="group" aria-label="表示言語" data-i18n-label="language">
+        <button type="button" data-language="en" aria-label="English" lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-language="ja" aria-label="日本語" lang="ja" aria-pressed="true">JP</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <h1 data-i18n="heading">災害物流シミュレーション</h1>
+      <button id="source-toggle" class="source-button" type="button" aria-expanded="false" aria-controls="sources" data-i18n="sources">データの出典</button>
+      <span class="mode" id="mode">読込中</span>
+    </section>
+    <section id="sources" class="panel sources" hidden aria-label="データの出典" data-i18n-label="sources"></section>
+    <form class="controls panel" id="controls">
+      <label><span data-i18n="scenario">災害シナリオ</span><select id="scenario"></select></label>
+      <label><span data-i18n="duration">想定期間</span><span class="number-field"><input id="days" type="number" value="3" min="1" max="30" required> <span id="day-unit">日間</span></span></label>
+      <button type="button" id="clear" class="quiet" data-i18n="clear" hidden>手動閉鎖を解除</button>
+      <p id="notice" role="status" aria-live="polite"></p>
+    </form>
+    <section class="metrics" aria-label="配送への影響" data-i18n-label="impact">
+      <div class="panel metric"><span data-i18n="reachable">配送可能地区</span><strong id="reachable">—</strong></div>
+      <div class="panel metric"><span data-i18n="isolated">新たに孤立</span><strong id="unreachable" class="orange">—</strong></div>
+      <div class="panel metric"><span data-i18n="delay">最大遅延</span><strong id="delay" class="gold">—</strong></div>
+    </section>
+    <div class="workspace">
+      <section class="panel map-panel" aria-labelledby="map-heading">
+        <div class="panel-top"><h2 id="map-heading" data-i18n="network">配送ネットワーク</h2><p data-i18n="mapHint">地図上の道路をクリックして閉鎖・解除できます。</p></div>
+        <div class="map">
+          <canvas id="map" aria-label="配送経路地図" data-i18n-label="mapLabel"></canvas>
+          <span class="north" aria-label="上方向が北" data-i18n-label="north">▲<br>N</span>
+          <div class="zoom"><button id="plus" type="button" aria-label="地図を拡大" data-i18n-label="zoomIn">+</button><button id="minus" type="button" aria-label="地図を縮小" data-i18n-label="zoomOut">−</button></div>
+          <div class="map-legend">
+            <span><i class="teal"></i><b data-i18n="currentRoute">適用後の経路</b></span>
+            <span><i class="baseline"></i><b data-i18n="normalRoute">平常時の経路</b></span>
+            <span><i class="danger"></i><b data-i18n="closedRoads">閉鎖道路</b></span>
+            <span><i class="area"></i><b data-i18n="isolatedAreas">孤立地区</b></span>
+          </div>
+        </div>
+        <div id="attribution" class="attribution" hidden><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
+        <div class="road-input"><label for="road" data-i18n="selectRoad">道路を選択</label><select id="road"></select><button id="toggle-road" type="button" data-i18n="toggleRoad">閉鎖 / 解除</button></div>
+      </section>
+      <section class="panel" aria-labelledby="districts-heading">
+        <div class="panel-top"><h2 id="districts-heading" data-i18n="districts">地区別の影響</h2></div>
+        <div id="districts" class="districts" role="group" aria-labelledby="districts-heading"></div>
+        <section class="district-card" id="district-card" aria-labelledby="district-heading">
+          <div class="district-card-heading">
+            <h3 id="district-heading">地区を選択</h3>
+            <div id="district-status"></div>
+          </div>
+          <div id="district-action" class="district-action" aria-live="polite"></div>
+          <a id="relief-district" href="/relief.html#oracle" data-i18n="reliefDistrict" hidden>給付案と被害根拠を見る</a>
+        </section>
+      </section>
+    </div>
+    <details class="panel details">
+      <summary data-i18n="details">詳細を見る</summary>
+      <div class="detail-grid">
+        <div id="inventory" class="inventory"></div>
+        <section class="recommendations" aria-labelledby="placement-heading">
+          <h2 id="placement-heading" data-i18n="placement">物資の事前配置案</h2>
+          <div id="proposals"></div>
+        </section>
+        <section class="analysis" aria-labelledby="agent-heading">
+          <h2 id="agent-heading">AI Logistics Agent</h2><span id="agent-mode"></span>
+          <div id="agent"></div>
+        </section>
+        <section class="assumptions"><h2 data-i18n="assumptions">シナリオと計算の前提</h2><ul id="assumptions"></ul></section>
+      </div>
+    </details>
+  </main>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adaptive Recovery Money</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/relief.css">
+  <script type="module" src="/operator-ui.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><a href="/">Adaptive Recovery Money</a></div>
+    <div class="header-actions">
+      <nav class="public-nav" aria-label="プロジェクト" data-i18n-label="projectNav">
+        <a href="/" data-i18n="demo">デモ</a>
+        <a href="/logistics.html" data-i18n="logistics">物流地図</a>
+        <a href="/relief.html" data-i18n="relief">災害給付</a>
+      </nav>
+      <div class="language-switch" role="group" aria-label="表示言語" data-i18n-label="language">
+        <button type="button" data-language="en" aria-label="English" lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-language="ja" aria-label="日本語" lang="ja" aria-pressed="true">JP</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <header class="replay-heading"><h1 data-label="operations">管理者操作 · AI / BlueTruth</h1><span id="relief-mode" class="mode"></span></header>
+    <p id="operator-read-only" data-label="readOnly" hidden></p>
+    <section class="panel relief-panel" aria-labelledby="allocation-heading">
+      <h2 id="allocation-heading" data-label="allocationHeading">給付案の確認と承認</h2>
+      <div id="ops" class="relief-controls">
+        <label id="auth-field" hidden><span data-label="token"></span><input id="admin-token" type="password" autocomplete="off"></label>
+        <button type="button" id="agent-plan" data-label="draft"></button>
+        <button type="button" id="allocate" data-label="approve"></button>
+      </div>
+      <div id="agent-output"></div>
+    </section>
+    <section class="panel relief-panel" aria-labelledby="relay-heading">
+      <h2 id="relay-heading">BlueTruth</h2>
+      <p data-label="relayGuide">署名済み請求をAndroidに渡します。受付端末は通信が戻った後、同じ請求を中継します。</p>
+      <div class="relief-controls">
+        <button type="button" id="ticket" data-label="ticket"></button>
+      </div>
+      <div class="relief-controls"><label for="relay-file" data-label="relay"></label><input id="relay-file" type="file" accept="application/json,.json"></div>
+      <div id="claim-receipt" aria-live="polite"></div>
+    </section>
+    <p id="operator-status" role="status"></p>
+  </main>
+</body>
+</html>

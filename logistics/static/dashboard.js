@@ -235,7 +235,8 @@ async function run() {
     result = next;
     renderResult();
     showNotice("closureCount", result.closed_road_ids.length);
-    const data = await request("/recommendations?simulation_id=" + result.simulation_id, { signal });
+    const data = next.recommendations ??
+      await request("/recommendations?simulation_id=" + result.simulation_id, { signal });
     if (!signal.aborted) {
       proposals = data;
       renderProposals(proposals);
@@ -289,6 +290,14 @@ async function start() {
       button.addEventListener("click", () => selectDistrict(properties.id));
       districtButtons.set(properties.id, button);
       $("districts").append(button);
+    }
+    const query = new URLSearchParams(location.search);
+    const scenario = query.get("scenario");
+    const district = query.get("district");
+    if (scenario && Object.hasOwn(geo.scenarios, scenario)) $("scenario").value = scenario;
+    if (districtButtons.has(district)) {
+      districtId = district;
+      userSelectedDistrict = true;
     }
     if (geo.mode === "sample") $("road").value = "harbor-road";
     renderOptions();

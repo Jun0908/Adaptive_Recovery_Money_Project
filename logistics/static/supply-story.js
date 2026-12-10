@@ -2,6 +2,8 @@ import { currentLanguage } from "./language.js";
 
 // This storyboard runs locally. It never submits a claim or a ledger transaction.
 const frames = [
+  { title: ["唐桑で、水が50 L足りない", "Karakuwa needs 50 L of water"],
+    note: ["想定の不足量。道路・地区別の在庫と不足の計算は物流地図で確認できる。", "This is a modelled shortage. The Logistics Map shows road access, stock and shortages by district."] },
   { title: ["海外の2財団が、調達費と配送費を確保", "Two overseas foundations reserve funds for water and transport"],
     note: ["財団Aの100 RLUSDは水の調達、財団Bの20 RLUSDは配送に使う想定。別々のEscrowで使途を保ったまま、一件の配送を支える。金額・地点・経路は説明用。", "Foundation A reserves 100 RLUSD for water and Foundation B reserves 20 for transport. Separate escrows fund one delivery. Amounts, locations and routes are illustrative."] },
   { title: ["道路報告と在庫から、Agentが水50 Lの配送を提案", "The agent checks road access and stock, then proposes a 50 L delivery"],
@@ -15,11 +17,12 @@ const frames = [
   { title: ["残り20 Lを引渡し、住民の受領が50 Lに到達", "The last 20 L reach residents, bringing the total to 50 L"],
     hub: 50, homes: 50, note: ["住民の受領合計は30＋20 L。拠点の納品数50 Lと突合する。実運用では署名の検証と重複排除が必要。", "Resident receipts total 30 + 20 L and reconcile to the hub's 50 L delivery. A live service would verify signatures and reject duplicates."] },
   { title: ["受領記録に基づき、店舗と配送事業者に精算", "Signed receipts support settlement with the shop and carrier"],
-    hub: 50, homes: 50, note: ["復旧後、受領記録を検証し、そのハッシュをドナー別のXRPL精算取引に結び付ける設計。下段のTestnet記録は別の直接給付実証。", "After reconnection, the service would verify the receipts and link their hashes to each donor's XRPL settlement. The Testnet records below belong to the separate household grant demo."] },
+    hub: 50, homes: 50, note: ["復旧後、受領記録を検証し、そのハッシュをドナー別のXRPL精算取引に結び付ける設計。直接給付ページでは、世帯給付のTestnet取引を確認できる。", "After reconnection, the service would verify the receipts and link their hashes to each donor's XRPL settlement. Relief Payments shows the recorded Testnet household grants."] },
 ];
 const chapters = [
-  { start: 0, label: ["資金確保", "Funding"] }, { start: 1, label: ["Agent判断", "Assessment"] },
-  { start: 2, label: ["配送・引渡し", "Delivery"] }, { start: 6, label: ["精算", "Settlement"] },
+  { start: 0, label: ["水の不足", "Shortage"] }, { start: 1, label: ["資金確保", "Funding"] },
+  { start: 2, label: ["Agent判断", "Assessment"] }, { start: 3, label: ["配送・引渡し", "Delivery"] },
+  { start: 7, label: ["精算", "Settlement"] },
 ];
 const icons = {
   shop: "M-14 -5l3-8h22l3 8 M-14 -5q2 6 7 0q3 6 7 0q3 6 7 0q4 6 7 0 M-12 -1v13h24V-1 M-6 12V4h5v8 M3 3h5v4H3z",
@@ -72,6 +75,7 @@ function route(map, pathData, type, marker) {
   travellers.push({ path, group, length:path.getTotalLength() });
 }
 function drawMap() {
+  const stage = index - 1;
   const map = $("supply-map"), small = mobile.matches;
   const width = small ? 380 : 960, height = small ? 398 : 316;
   const shop = small ? [64,205] : [377,100], carrier = small ? [66,318] : [378,232];
@@ -81,39 +85,43 @@ function drawMap() {
   travellers = [];
   svg(map, "title", {id:"supply-map-title"}, tr(frames[index].title));
   svg(map, "image", { href:"/karakuwa-roads.webp", width, height, preserveAspectRatio:"xMidYMid slice" });
-  const settled = index === 6, fundTone = settled ? "money released" : "money reserved";
+  const settled = stage === 6, fundTone = settled ? "money released" : "money reserved";
   const shopFunds = small ? "M93 88 Q93 148 64 183" : "M216 84 Q293 84 352 100";
   const carrierFunds = small ? "M280 88 V123 Q280 138 252 138 H26 Q13 138 13 164 V289 Q13 318 44 318" : "M216 219 Q295 219 354 232";
-  route(map, shopFunds, fundTone, settled ? "100" : null);
-  route(map, carrierFunds, fundTone, settled ? "20" : null);
+  if (stage >= 0) {
+    route(map, shopFunds, fundTone, settled ? "100" : null);
+    route(map, carrierFunds, fundTone, settled ? "20" : null);
+  }
   route(map, small ? "M84 206 Q133 206 149 239 T169 258" : "M400 100 C496 103 490 60 545 107 S562 140 584 149",
-    "water"+(index>=2 ? " active" : ""), index===2 ? "box" : null);
+    "water"+(stage>=2 ? " active" : ""), stage===2 ? "box" : null);
   route(map, small ? "M211 263 Q259 265 265 292 T283 325" : "M628 151 Q685 147 713 186 T808 210",
-    "water"+(index>=4 ? " active" : ""), index===4 || index===5 ? "box" : null);
-  if (index === 1) {
+    "water"+(stage>=4 ? " active" : ""), stage===4 || stage===5 ? "box" : null);
+  if (stage === 1) {
     const x = small ? 203 : 617, y = small ? 176 : 57;
     svg(map, "text", {x, y, class:"road-alert", "text-anchor":"middle"}, tr(["× 幹線通行止め","× Main road closed"]));
   }
   const callouts = [
     ["水 50 L 不足","Water gap · 50 L"], ["Agent案 · 地区内在庫を使用","Agent plan · local stock"],
     ["水 50 L 輸送中","50 L in transit"], ["拠点で納品確認","Hub receipt"],
-    ["受領署名 · 30 L","Signed receipt · 30 L"], ["受領署名 · ＋20 L","Signed receipt · +20 L"],
-    ["XRPL精算の想定","Modelled XRPL settlement"],
+    ["BlueTruth · 受領を保留","BlueTruth · Receipt queued"], ["受領署名 · ＋20 L","Signed receipt · +20 L"],
+    ["復旧後にXRPL精算","Settlement after reconnect"],
   ];
   const calloutX=small?277:814, calloutY=small?220:94;
-  const target = index===1 ? shop : index===2 || index===3 ? hub : homes;
+  const target = stage===1 ? shop : stage===2 || stage===3 ? hub : homes;
   if (!settled) {
     svg(map,"path",{ d:"M"+calloutX+" "+calloutY+" Q"+target[0]+" "+calloutY+" "+target[0]+" "+(target[1]-23), class:"supply-signal" });
   }
   svg(map,"rect",{ x:calloutX-(small?91:105), y:calloutY-17, width:small?182:210, height:30, rx:15, class:"supply-callout" });
-  svg(map,"text",{ x:calloutX, y:calloutY+3, "text-anchor":"middle", class:"supply-callout-text" },tr(callouts[index]));
+  svg(map,"text",{ x:calloutX, y:calloutY+3, "text-anchor":"middle", class:"supply-callout-text" },tr(callouts[Math.max(0,stage)]));
   const donorWidth = small ? 164 : 175;
-  donor(map, small?14:41, small?20:50, donorWidth, ["海外財団 A","Overseas foundation A"], ["水の調達費","Water procurement"],100);
-  donor(map, small?202:41, small?20:185, donorWidth, ["海外財団 B","Overseas foundation B"], ["配送費","Transport costs"],20);
-  station(map, shop, "shop", ["地域の店舗","Local shop"], index===1 || index===2 || settled);
-  station(map, carrier, "truck", ["配送事業者","Carrier"], index===2 || settled);
-  station(map, hub, "hub", ["配布拠点","Distribution hub"], index>=2 && index<=5);
-  station(map, homes, "homes", ["唐桑の住民","Residents"], index>=4);
+  if (stage >= 0) {
+    donor(map, small?14:41, small?20:50, donorWidth, ["海外財団 A","Overseas foundation A"], ["水の調達費","Water procurement"],100);
+    donor(map, small?202:41, small?20:185, donorWidth, ["海外財団 B","Overseas foundation B"], ["配送費","Transport costs"],20);
+  }
+  station(map, shop, "shop", ["地域の店舗","Local shop"], stage===1 || stage===2 || settled);
+  station(map, carrier, "truck", ["配送事業者","Carrier"], stage===2 || settled);
+  station(map, hub, "hub", ["配布拠点","Distribution hub"], stage>=2 && stage<=5);
+  station(map, homes, "homes", ["唐桑の住民","Residents"], stage<0 || stage>=4);
   positionMarkers();
 }
 function positionMarkers() {
@@ -129,7 +137,9 @@ function render() {
   $("supply-note").textContent = tr(frame.note);
   $("water-hub").textContent = (frame.hub ?? 0)+" L";
   $("water-homes").textContent = (frame.homes ?? 0)+" L";
-  $("supply-play").textContent = playing ? tr(["Ⅱ 一時停止","Ⅱ Pause"]) : tr(["▶ 再生","▶ Play"]);
+  $("supply-play").textContent = playing ? tr(["Ⅱ 一時停止","Ⅱ Pause"]) :
+    index === 0 ? tr(["▶ 水が届くまでを見る","▶ See how water reaches residents"]) : tr(["▶ 再生","▶ Play"]);
+  $("demo-next").hidden = index !== frames.length-1;
   $("supply-back").disabled = index === 0;
   $("supply-next").disabled = index === frames.length-1;
   $("supply-back").setAttribute("aria-label",tr(["前の場面","Previous scene"]));

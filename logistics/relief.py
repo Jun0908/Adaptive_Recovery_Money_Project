@@ -334,12 +334,19 @@ class Relief:
                     raise HTTPException(409, "Household credential is no longer valid")
                 for row in rows:
                     if row["status"] == "locked":
-                        row["claim_id"] = claim.claim_id
+                        row.setdefault("claim_id", claim.claim_id)
                 self.save()
                 self.settle()
             return {"claim_id": claim.claim_id,
                     "status": "paid" if all(row["status"] == "paid" for row in rows) else "pending",
-                    "mode": "testnet" if self.net else "practice"}
+                    "mode": "testnet" if self.net else "practice",
+                    "settlements": [
+                        {"grant_id": row["id"], "donor": row["donor"],
+                         "hash": row["settlement_hash"], "ledger": row["settlement_ledger"]}
+                        for row in rows
+                        if row["status"] == "paid" and row.get("claim_id") == claim.claim_id
+                        and row.get("settlement_hash")
+                    ]}
 
     def settle(self):
         if not any(row["status"] in {"locked", "expired"} for row in self.state["grants"].values()):
