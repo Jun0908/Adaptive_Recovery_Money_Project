@@ -1,6 +1,6 @@
 # Adaptive Recovery Money
 
-[English](README.md) · **日本語** · [デモを開く](https://adaptive-recovery-money.vercel.app/)
+[English](README.md) · **日本語** · [アプリを開く](https://adaptive-recovery-money.vercel.app/) · [発表スライド（Canva）](https://canva.link/ttq05ru9yfvzzut)
 
 支援金が届いた日にも、近所の店の棚は空かもしれません。住民には生活費を、店には仕入れ資金を、配送業者には運ぶための資金を。Adaptive Recovery Money は、地域で何が止まっているかに応じて支援を組み合わせ、住民が再び必需品を手にできる状態を目指します。
 
