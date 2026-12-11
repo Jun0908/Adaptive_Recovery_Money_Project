@@ -1,6 +1,8 @@
 # Adaptive Recovery Money
 
-**English** · [日本語](README.ja.md) · [Open the app](https://adaptive-recovery-money.vercel.app/) · [Presentation slides (Canva)](https://canva.link/ttq05ru9yfvzzut)
+**[Open the live demo](https://adaptive-recovery-money.vercel.app/)** · **[View the presentation](https://canva.link/ttq05ru9yfvzzut)**
+
+[日本語版](README.ja.md)
 
 A family can receive relief money while its grocery store is still empty. Adaptive Recovery Money helps donors fund both sides of recovery. Households need purchasing power, shops need stock, and carriers need fuel to move it.
 
