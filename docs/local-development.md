@@ -1,5 +1,7 @@
 # 開発・検証手順
 
+[English guide](local-development.en.md)
+
 ## 災害給付デモ
 
 地図の「災害給付」から、被害オラクル、AI Starter Kitの取引案、ドナー別のEscrowを開けます。PC上の練習には次を実行します。
@@ -10,11 +12,11 @@ $env:RELIEF_AI = 'claude'
 .\.venv\Scripts\python.exe -m uvicorn logistics.main:app --host 127.0.0.1 --port 8770
 ```
 
-[給付ダッシュボード](http://127.0.0.1:8770/relief.html) で「根拠と取引案を確認」から配分案を開いて承認し、「BlueTruth用の署名済み請求を保存」を選びます。Bluetooth実機を使わない練習では、同じファイルを画面下の「署名済み請求の手動中継」に読み込めます。練習モードの金額と状態遷移は模擬値です。`RELIEF_AI=claude` を使う場合、ログイン済みのClaude CLIをPATH上に置きます。XRPL Docs MCPへの照会とモデルの分析結果は個別に画面へ表示します。
+サーバーを起動したPCで、ブラウザーから給付ダッシュボードの `http://127.0.0.1:8770/relief.html` を開きます。「根拠と取引案を確認」から配分案を開いて承認し、「BlueTruth用の署名済み請求を保存」を選びます。Bluetooth実機を使わない練習では、同じファイルを画面下の「署名済み請求の手動中継」に読み込めます。練習モードの金額と状態遷移は模擬値です。`RELIEF_AI=claude` を使う場合、ログイン済みのClaude CLIをPATH上に置きます。XRPL Docs MCPへの照会とモデルの分析結果は個別に画面へ表示します。
 
 ### BlueTruthの物資受付をMacとAndroidで試す
 
-1. MacでFastAPIを起動し、デスクトップ版Chromeで [オフライン受付](http://127.0.0.1:8770/bluetruth/) を開きます。Macの仮想環境では `.venv/bin/python -m uvicorn logistics.main:app --host 127.0.0.1 --port 8770` を使います。受付単体の練習は給付設定なしで起動できます。Testnetへ記録する場合は下のTestnet設定で起動し、登録フォームに管理者トークンを入れます。
+1. MacでFastAPIを起動し、デスクトップ版Chromeでオフライン受付の `http://127.0.0.1:8770/bluetruth/` を開きます。Macの仮想環境では `.venv/bin/python -m uvicorn logistics.main:app --host 127.0.0.1 --port 8770` を使います。受付単体の練習は給付設定なしで起動できます。Testnetへ記録する場合は下のTestnet設定で起動し、登録フォームに管理者トークンを入れます。
 2. Androidに `android/app/build/outputs/apk/debug/app-debug.apk` を入れ、Macとペアリングします。Androidの「公開鍵を共有」で公開鍵をMacへ渡し、Chromeの「初回の台帳登録」に貼り付けます。ページの保存と台帳登録が完了したら、同じChromeプロファイルとURLを使い続けます。
 3. MacのWi-FiとAndroidのWi-Fi・モバイルデータを切ります。Chromeを開き直し、AndroidでQRを読み取って「受信待機」を押し、Chromeから「スマホに接続」を選びます。Androidで「水1箱を受け取る」、Chromeで「引き渡しを開始」を押し、物資を渡して「引き渡し完了」を押します。
 4. Chromeを開き直して再請求すると「引き渡し済み · 累計1箱」と表示します。ネットを戻すと受領記録を再送します。Testnetモードでは確定後に取引リンクが表示されます。
@@ -65,10 +67,10 @@ Testnet用のウォレット設定に、調査費専用の `research` と報告�
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m uvicorn logistics.main:app --host 127.0.0.1 --port 8766
+.\.venv\Scripts\python.exe -m uvicorn logistics.main:app --host 127.0.0.1 --port 8770
 ```
 
-[ダッシュボード](http://127.0.0.1:8766/) と [APIの仕様](http://127.0.0.1:8766/docs) を開けます。macOS／Linuxでは `.venv/bin/python` を使います。
+サーバーを起動したPCのブラウザーで、ダッシュボードの `http://127.0.0.1:8770/` やAPI仕様の `http://127.0.0.1:8770/docs` を開けます。macOS／Linuxでは `.venv/bin/python` を使います。
 
 画面右上の **EN / JP** で表示言語を切り替えられます。選択中のシナリオ、道路閉鎖、計算結果を保ったまま表示が変わります。ブラウザーを開き直すと前回選んだ言語が使われます。英語名が登録されていない実道路はOpenStreetMapの名称で表示されます。
 
@@ -86,7 +88,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-geo.txt
 .\.venv\Scripts\python.exe -m logistics.import_geo
 $env:LOGISTICS_MAP = 'data/local/kesennuma.geojson'
-.\.venv\Scripts\python.exe -m uvicorn logistics.main:app --host 127.0.0.1 --port 8766
+.\.venv\Scripts\python.exe -m uvicorn logistics.main:app --host 127.0.0.1 --port 8770
 ```
 
 道路、参考の店舗・建物・施設はOpenStreetMapから取得します。取得済みの対象範囲のOSM XMLは `logistics.import_geo --osm-file path/to/map.osm` で利用できます。道路をOSMnxで有向グラフに変換し、配送経路はNetworkXで計算します。地区の代表点でJ-SHISの250 mメッシュと国土地理院の標高を取得し、出典・取得日時・元座標系を記録します。取得範囲は気仙沼市内のデモ区域です。道路が取得できなければ既存のスナップショットを保ち、参照先に有効なスナップショットがなければ同梱データで起動します。J-SHISや標高だけが取得できなかった場合はそのレイヤーを省略し、取込コマンドに警告を表示します。 [OpenStreetMapとライセンス](https://www.openstreetmap.org/copyright) · [J-SHIS地震ハザードAPI](https://www.j-shis.bosai.go.jp/api-pshm-meshinfo) · [国土地理院の標高タイル](https://maps.gsi.go.jp/development/ichiran.html)

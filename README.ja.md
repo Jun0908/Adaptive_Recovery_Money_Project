@@ -42,7 +42,9 @@ python -m pip install -r requirements-dev.txt
 python -m uvicorn logistics.main:app --host 127.0.0.1 --port 8770
 ```
 
-[ローカルのデモを開く](http://127.0.0.1:8770/) · [詳しい設定とテスト](docs/local-development.md)
+サーバーを起動したまま、同じPCのブラウザーで `http://127.0.0.1:8770/` を開きます。
+
+[ローカル開発ガイド](docs/local-development.md) · [公開デモを開く](https://adaptive-recovery-money.vercel.app/)
 
 </details>
 

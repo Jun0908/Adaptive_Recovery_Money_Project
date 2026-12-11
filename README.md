@@ -42,7 +42,9 @@ python -m pip install -r requirements-dev.txt
 python -m uvicorn logistics.main:app --host 127.0.0.1 --port 8770
 ```
 
-[Open the local app](http://127.0.0.1:8770/) · [Detailed setup and tests (Japanese)](docs/local-development.md)
+Keep the server running, then open `http://127.0.0.1:8770/` in a browser on the same computer.
+
+[Local development guide](docs/local-development.en.md) · [Use the hosted demo](https://adaptive-recovery-money.vercel.app/)
 
 </details>
 
