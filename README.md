@@ -1,6 +1,6 @@
 # Adaptive Recovery Money
 
-**[Open the live demo](https://adaptive-recovery-money.vercel.app/)** · **[View the presentation](https://canva.link/ttq05ru9yfvzzut)**
+**[Open the live demo](https://adaptive-recovery-money.vercel.app/)** · **[View the presentation](https://canva.link/ttq05ru9yfvzzut)** · **[Download the Android preview APK](https://github.com/Jun0908/Adaptive_Recovery_Money_Project/releases/download/v0.1.0-android-preview/Adaptive-Recovery-Money-Android-v0.1.apk)**
 
 [日本語版](README.ja.md)
 

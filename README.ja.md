@@ -1,6 +1,6 @@
 # Adaptive Recovery Money
 
-**[デモアプリを開く](https://adaptive-recovery-money.vercel.app/)** · **[発表スライドを見る](https://canva.link/ttq05ru9yfvzzut)**
+**[デモアプリを開く](https://adaptive-recovery-money.vercel.app/)** · **[発表スライドを見る](https://canva.link/ttq05ru9yfvzzut)** · **[Androidプレビュー版APKをダウンロード](https://github.com/Jun0908/Adaptive_Recovery_Money_Project/releases/download/v0.1.0-android-preview/Adaptive-Recovery-Money-Android-v0.1.apk)**
 
 [Read in English](README.md)
 
